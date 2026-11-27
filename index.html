@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14392a">
+<meta name="description" content="คนตัดยาง — แลฟ้า ดูราคา ก่อนออกสวน">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="คนตัดยาง">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>คนตัดยาง</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!--
+  แอป "คนตัดยาง" — แลฟ้า ดูราคา ก่อนออกสวน — เปิดไฟล์นี้ในเบราว์เซอร์ (มือถือ/คอม) ได้ทันที
+  - ดึงพยากรณ์รายชั่วโมงจาก Open-Meteo ตามพิกัดสวน (ฟรี ไม่ต้องใช้คีย์)
+  - กฎประเมินชุดเดียวกับ engine.py
+  - สลับภาษาไทย/อังกฤษได้ (ปุ่ม EN/ไทย มุมขวาบน หรือหน้าตั้งค่า) ข้อความอยู่ในชุด I18N
+  - ถ้าออฟไลน์/ดึงข้อมูลไม่ได้ กด "ดูตัวอย่าง" เพื่อดูข้อมูลจำลอง
+-->
+<style>
+:root{--forest:#14392a;--leaf:#1f5a40;--latex:#f7f6f0;--card:#fff;--ink:#17201b;--muted:#5d6b63;--line:#e3e6e0;
+--go:#1e9e5a;--go-bg:#e4f5eb;--ca:#d99a00;--ca-bg:#fdf3d6;--no:#d23b2e;--no-bg:#fbe3e0;--rain:#2f7fd1}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--latex);color:var(--ink);font:17px/1.6 "IBM Plex Sans Thai Looped","Sarabun",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+.app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+header{position:relative;overflow:hidden;background:linear-gradient(180deg,#0c2219 0%,#14392a 55%,#1f5240 100%);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 18px 128px}
+header>*:not(.scene){position:relative;z-index:1}
+.scene{position:absolute;left:0;right:0;bottom:0;width:100%;height:230px;z-index:0}
+main{position:relative;z-index:2}
+.scene .rain{display:none}.scene.wet .rain{display:block}.scene.wet .stars{opacity:.15}
+@media (prefers-reduced-motion:no-preference){.scene.wet .rain{animation:fall 1.2s linear infinite}}
+@keyframes fall{from{transform:translate(0,-40px)}to{transform:translate(-10px,0)}}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.place{font-weight:600;font-size:19px}.sub{color:#d6e5dc;font-size:15px}
+.btn-ghost{background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:999px;padding:10px 14px;font:inherit;font-size:14px;min-height:44px}
+main{flex:1;padding:0 14px 96px;margin-top:-56px}
+.verdict{border-radius:22px;padding:22px;background:var(--card);box-shadow:0 8px 24px rgba(20,57,42,.12)}
+.v-row{display:flex;align-items:center;gap:16px}
+.dial{width:92px;height:92px;flex:none}
+.v-when{font-size:15px;color:var(--muted)}
+.v-label{font-size:36px;font-weight:700;line-height:1.15}
+.GO .v-label{color:var(--go)}.CAUTION .v-label{color:#a87600}.NO .v-label{color:var(--no)}
+.reasons{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:8px}
+.reasons li{padding:10px 12px;border-radius:12px;font-size:16px;line-height:1.55}
+.GO .reasons li{background:var(--go-bg)}.CAUTION .reasons li{background:var(--ca-bg)}.NO .reasons li{background:var(--no-bg)}
+.note{margin-top:10px;font-size:15px;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.stat{background:var(--latex);border-radius:12px;padding:10px;text-align:center}
+.stat b{display:block;font-size:22px}.stat span{font-size:14px;line-height:1.35;color:var(--muted);display:block}
+h2{font-size:20px;margin:24px 4px 10px}
+.card{background:var(--card);border-radius:18px;padding:14px;border:1px solid var(--line)}
+.timeline{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}
+.hr{flex:none;width:54px;text-align:center;font-size:14px;border-radius:12px;padding:8px 0}
+.hr.win{background:#eef4f0;outline:2px solid var(--leaf)}.hr.look{background:#f3f3ee}
+.bar{height:56px;display:flex;align-items:flex-end;justify-content:center;margin:4px 0}
+.bar i{width:14px;background:var(--rain);border-radius:4px 4px 0 0;min-height:2px}
+.legend{display:flex;gap:14px;font-size:14px;color:var(--muted);margin-top:8px;flex-wrap:wrap}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px}
+.days{display:grid;gap:8px}
+.day{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.dot{width:12px;height:12px;border-radius:50%;display:inline-block;margin-right:6px}
+.pill{font-size:14px;font-weight:600;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.pGO{background:var(--go-bg);color:var(--go)}.pCAUTION{background:var(--ca-bg);color:#a87600}.pNO{background:var(--no-bg);color:var(--no)}
+.form{display:grid;gap:12px}
+label{font-size:15px;color:var(--muted);display:grid;gap:4px}
+input,select{font:inherit;font-size:17px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;min-height:44px;background:#fff;color:var(--ink)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
+.btn{background:var(--leaf);color:#fff;border:0;border-radius:14px;padding:12px 16px;font:inherit;font-weight:600;min-height:48px}
+.btn.alt{background:#fff;color:var(--leaf);border:1px solid var(--leaf)}
+.feedback{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+nav{position:fixed;z-index:10;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:center}
+nav div{display:grid;grid-template-columns:repeat(5,1fr);width:100%;max-width:480px}
+nav button{background:none;border:0;font:inherit;font-size:14px;padding:10px 0 calc(14px + env(safe-area-inset-bottom));color:var(--muted);min-height:56px}
+nav button.on{color:var(--leaf);font-weight:700}
+nav svg{display:block;margin:0 auto 2px}
+.view{display:none}.view.on{display:block}
+.view>h2:first-child{color:#fff;margin-top:6px;text-shadow:0 1px 6px rgba(0,0,0,.45)}
+.msg{padding:16px;text-align:center;color:var(--muted)}
+.price-row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.price-row:last-child{border-bottom:0}
+.price-row b{font-size:24px;white-space:nowrap}.up{color:#157a45}.down{color:#b3261e}.flat{color:var(--muted)}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font:inherit;font-size:15px;min-height:40px}
+.chip.on{background:var(--leaf);color:#fff;border-color:var(--leaf)}
+.result{background:var(--forest);color:#fff;border-radius:18px;padding:16px;margin-top:4px}
+.result .big{font-size:34px;font-weight:700;line-height:1.15}
+.result .sub2{color:#d6e5dc;font-size:15px}
+.brand{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,.15)}
+.brand b{font-size:22px;letter-spacing:.2px}.brand>span{font-size:14px;color:#d6e5dc;flex:1}
+.lang{margin-left:auto;align-self:center;background:#fff;color:var(--forest);border:0;border-radius:999px;min-width:52px;min-height:36px;padding:4px 12px;font:inherit;font-size:14px;font-weight:700}
+.offline{background:#fdf3d6;color:#6b4c00;border-radius:12px;padding:8px 12px;font-size:14px;margin-bottom:10px}
+#installBox{display:none}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #7cc4a0;outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <svg class="scene" viewBox="0 0 400 220" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c2219"/><stop offset=".55" stop-color="#14392a"/><stop offset="1" stop-color="#1f5240"/></linearGradient>
+        <linearGradient id="bark" x1="0" x2="1"><stop offset="0" stop-color="#3a2f24"/><stop offset=".6" stop-color="#5b4a37"/><stop offset="1" stop-color="#6e5a43"/></linearGradient>
+        <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c2219" stop-opacity=".95"/><stop offset=".55" stop-color="#0c2219" stop-opacity=".35"/><stop offset="1" stop-color="#0c2219" stop-opacity="0"/></linearGradient>
+        <g id="farTree"><rect x="-3" y="0" width="6" height="120" rx="2" fill="#2b5b45"/><ellipse cx="0" cy="-6" rx="22" ry="16" fill="#24503c"/></g>
+        <g id="tree"><rect x="-9" y="0" width="18" height="190" rx="5" fill="url(#bark)"/>
+          <path d="M-9 50 L9 36" stroke="#efe9d8" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M-8 51 q0 6 -1 10" stroke="#f7f6f0" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+          <path d="M-15 63 h14 l-2 9 h-10z" fill="#e9efe9"/><path d="M-15 63 h14" stroke="#ffffff" stroke-width="1.2"/>
+          <ellipse cx="0" cy="-4" rx="34" ry="20" fill="#1d4634"/><ellipse cx="-16" cy="4" rx="16" ry="11" fill="#22513c"/></g>
+      </defs>
+      <g class="stars" fill="#ffffff"><circle cx="40" cy="22" r="1.1"/><circle cx="96" cy="40" r=".8"/><circle cx="150" cy="16" r="1"/><circle cx="214" cy="34" r=".8"/><circle cx="268" cy="14" r="1.2"/><circle cx="330" cy="30" r=".9"/><circle cx="372" cy="12" r=".8"/><circle cx="356" cy="52" r="10" fill="#f4efd9" opacity=".9"/><circle cx="352" cy="49" r="9" fill="#14392a" opacity=".55"/></g>
+      <g opacity=".75"><use href="#farTree" x="18" y="118"/><use href="#farTree" x="70" y="112"/><use href="#farTree" x="122" y="116"/><use href="#farTree" x="176" y="110"/><use href="#farTree" x="228" y="116"/><use href="#farTree" x="282" y="112"/><use href="#farTree" x="334" y="117"/><use href="#farTree" x="386" y="111"/></g>
+      <use href="#tree" x="44" y="96"/><use href="#tree" x="146" y="88"/><use href="#tree" x="254" y="92"/><use href="#tree" x="358" y="86"/>
+      <path d="M0 206 q100 -10 200 0 t200 0 V220 H0z" fill="#10291e"/>
+      <g class="rain" stroke="#bfe0ff" stroke-width="1.2" stroke-linecap="round" opacity=".45">
+        <path d="M20 0 l-10 40M70 20 l-10 40M120 0 l-10 40M170 30 l-10 40M220 5 l-10 40M270 25 l-10 40M320 0 l-10 40M370 20 l-10 40M45 90 l-10 40M95 110 l-10 40M145 85 l-10 40M195 120 l-10 40M245 95 l-10 40M295 115 l-10 40M345 90 l-10 40M395 110 l-10 40"/></g>
+      <rect width="400" height="70" fill="url(#fade)"/>
+    </svg>
+    <div class="brand"><b data-i18n="brand">คนตัดยาง</b><span data-i18n="tagline">แลฟ้า ดูราคา ก่อนออกสวน</span>
+      <button class="lang" id="langBtn" type="button" aria-label="Switch to English">EN</button></div>
+    <div class="top">
+      <div><div class="place" id="plotName"></div><div class="sub" id="plotSub" data-i18n="loading">กำลังโหลด…</div></div>
+      <button class="btn-ghost" id="refresh" data-i18n="refresh">↻ อัปเดต</button>
+    </div>
+  </header>
+  <main>
+    <section class="view on" id="v-today"><div id="today" class="verdict"><div class="msg" data-i18n="fetching">กำลังดึงพยากรณ์…</div></div>
+      <h2 data-i18n="hourlyTitle">ฝนรายชั่วโมงคืนนี้ถึงเช้า</h2>
+      <div class="card"><div class="timeline" id="tl"></div>
+        <div class="legend"><span><i style="background:#f3f3ee"></i><span data-i18n="lgBefore">ก่อนกรีด</span></span><span><i style="background:#eef4f0;outline:2px solid #1f5a40"></i><span data-i18n="lgWindow">ช่วงกรีด–เก็บน้ำยาง</span></span><span><i style="background:#2f7fd1"></i><span data-i18n="lgRain">ฝน (มม.)</span></span></div>
+      </div>
+    </section>
+    <section class="view" id="v-week"><h2 data-i18n="weekTitle">แนวโน้ม 7 วัน</h2><div class="days" id="days"></div></section>
+    <section class="view" id="v-log"><h2 data-i18n="logTitle">บันทึกการกรีด</h2><div class="card" id="log"></div></section>
+    <section class="view" id="v-price"><h2 data-i18n="priceTitle">ราคายางและรายได้</h2>
+      <div class="card"><div id="priceHead" class="note" style="margin:0 0 4px"></div><div id="priceList"><div class="msg" data-i18n="loadingPrices">กำลังโหลดราคา…</div></div></div>
+      <h2 data-i18n="calcTitle">คำนวณรายได้</h2>
+      <form class="card form" id="calc" onsubmit="return false">
+        <label><span data-i18n="cType">ชนิดยางที่ขาย</span><select id="cType"></select></label>
+        <div class="row2"><label><span data-i18n="cKg">น้ำหนักที่ชั่งได้ (กก.)</span><input id="cKg" inputmode="decimal" value="30"></label>
+        <label id="drcWrap"><span data-i18n="cDrc">เปอร์เซ็นต์เนื้อยาง (%DRC)</span><input id="cDrc" inputmode="decimal" value="33"></label></div>
+        <label><span data-i18n="cPrice">ราคาที่ใช้คำนวณ (บาท/กก.)</span><input id="cPrice" inputmode="decimal"></label>
+        <div class="note" style="margin:-6px 0 0" data-i18n="cPriceNote">เติมราคาอ้างอิงให้อัตโนมัติ แก้เป็นราคาที่ร้านรับซื้อจริงได้</div>
+        <div><div style="font-size:14px;color:var(--muted);margin-bottom:6px" data-i18n="cShare">ส่วนแบ่งของฉัน (เจ้าของสวน/ผู้กรีด)</div>
+          <div id="shares" style="display:flex;gap:8px;flex-wrap:wrap"></div></div>
+        <label><span data-i18n="cCost">ค่าใช้จ่ายวันนี้ (บาท) ถ้ามี</span><input id="cCost" inputmode="decimal" value="0"></label>
+        <div class="result" id="cOut"></div>
+      </form>
+    </section>
+    <section class="view" id="v-set"><h2 data-i18n="setTitle">ตั้งค่าสวน</h2>
+      <form class="card form" id="setForm">
+        <label><span data-i18n="fName">ชื่อสวน</span><input id="fName"></label>
+        <div class="row2"><label><span data-i18n="fLat">ละติจูด</span><input id="fLat" inputmode="decimal" value="7.5563"></label>
+        <label><span data-i18n="fLon">ลองจิจูด</span><input id="fLon" inputmode="decimal" value="99.6114"></label></div>
+        <button type="button" class="btn alt" id="gps" data-i18n="gps">📍 ใช้ตำแหน่งปัจจุบัน</button>
+        <div class="row2"><label><span data-i18n="fStart">เริ่มกรีด</span><select id="fStart"></select></label>
+        <label><span data-i18n="fEnd">เก็บน้ำยางเสร็จ</span><select id="fEnd"></select></label></div>
+        <button class="btn" data-i18n="save">บันทึกและประเมินใหม่</button>
+        <button type="button" class="btn alt" id="demo" data-i18n="demo">ดูตัวอย่าง (ข้อมูลจำลอง)</button>
+        <label><span data-i18n="langLabel">ภาษา</span><select id="langSel"><option value="th">ไทย</option><option value="en">English</option></select></label>
+        <div id="installBox" class="card" style="background:#eef4f0;border:0">
+          <b data-i18n="installTitle">ติดตั้งเป็นแอปบนมือถือ</b>
+          <div class="note" id="installHint" style="margin:4px 0 10px" data-i18n="installHint">กดปุ่มด้านล่างเพื่อเพิ่มไอคอนลงหน้าจอหลัก</div>
+          <button type="button" class="btn" id="installBtn" style="width:100%" data-i18n="installBtn">ติดตั้งแอป</button>
+        </div>
+        <div class="note" data-i18n="thresholdNote">ค่าเกณฑ์เป็นค่าตั้งต้นสำหรับทดลอง ควรปรับร่วมกับผู้เชี่ยวชาญและข้อมูลจริงในพื้นที่</div>
+      </form>
+    </section>
+  </main>
+  <nav><div>
+    <button class="on" data-v="today"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><span data-i18n="navToday">วันนี้</span></button>
+    <button data-v="week"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span data-i18n="navWeek">7 วัน</span></button>
+    <button data-v="log"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 4h14v16H5zM9 9h6M9 13h6"/></svg><span data-i18n="navLog">บันทึก</span></button>
+    <button data-v="price"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 8.5c-.7-.9-1.8-1.5-3-1.5-1.7 0-3 1-3 2.3 0 3.2 6 1.6 6 4.8 0 1.3-1.3 2.4-3 2.4-1.3 0-2.5-.6-3.2-1.6M12 5v2M12 17v2"/></svg><span data-i18n="navPrice">ราคา</span></button>
+    <button data-v="set"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4"/></svg><span data-i18n="navSet">ตั้งค่า</span></button>
+  </div></nav>
+</div>
+
+<script>
+/* ===== I18N: ข้อความทุกจุดของแอป (เพิ่มภาษาใหม่ได้โดยเพิ่มชุดข้อความ) ===== */
+const I18N={
+th:{brand:"คนตัดยาง",tagline:"แลฟ้า ดูราคา ก่อนออกสวน",title:"คนตัดยาง",loading:"กำลังโหลด…",refresh:"↻ อัปเดต",fetching:"กำลังดึงพยากรณ์…",
+ hourlyTitle:"ฝนรายชั่วโมงคืนนี้ถึงเช้า",lgBefore:"ก่อนกรีด",lgWindow:"ช่วงกรีด–เก็บน้ำยาง",lgRain:"ฝน (มม.)",weekTitle:"แนวโน้ม 7 วัน",logTitle:"บันทึกการกรีด",
+ priceTitle:"ราคายางและรายได้",loadingPrices:"กำลังโหลดราคา…",calcTitle:"คำนวณรายได้",cType:"ชนิดยางที่ขาย",cKg:"น้ำหนักที่ชั่งได้ (กก.)",cDrc:"เปอร์เซ็นต์เนื้อยาง (%DRC)",
+ cPrice:"ราคาที่ใช้คำนวณ (บาท/กก.)",cPriceNote:"เติมราคาอ้างอิงให้อัตโนมัติ แก้เป็นราคาที่ร้านรับซื้อจริงได้",cShare:"ส่วนแบ่งของฉัน (เจ้าของสวน/ผู้กรีด)",cCost:"ค่าใช้จ่ายวันนี้ (บาท) ถ้ามี",
+ setTitle:"ตั้งค่าสวน",fName:"ชื่อสวน",fLat:"ละติจูด",fLon:"ลองจิจูด",gps:"📍 ใช้ตำแหน่งปัจจุบัน",gpsFail:"เปิดตำแหน่งไม่ได้ กรอกพิกัดเอง",fStart:"เริ่มกรีด",fEnd:"เก็บน้ำยางเสร็จ",
+ save:"บันทึกและประเมินใหม่",demo:"ดูตัวอย่าง (ข้อมูลจำลอง)",langLabel:"ภาษา",installTitle:"ติดตั้งเป็นแอปบนมือถือ",installHint:"กดปุ่มด้านล่างเพื่อเพิ่มไอคอนลงหน้าจอหลัก",installBtn:"ติดตั้งแอป",
+ installIOS:"iPhone: เปิดใน Safari กดปุ่มแชร์ (สี่เหลี่ยมมีลูกศรขึ้น) แล้วเลือก \"เพิ่มไปยังหน้าจอโฮม\"",
+ thresholdNote:"ค่าเกณฑ์เป็นค่าตั้งต้นสำหรับทดลอง ควรปรับร่วมกับผู้เชี่ยวชาญและข้อมูลจริงในพื้นที่",
+ navToday:"วันนี้",navWeek:"7 วัน",navLog:"บันทึก",navPrice:"ราคา",navSet:"ตั้งค่า",myPlot:"สวนของฉัน",
+ st_GO:"กรีดได้",st_CAUTION:"ระวัง ตัดสินใจหน้างาน",st_NO:"งดกรีด",s_GO:"กรีดได้",s_CAUTION:"ระวัง",s_NO:"งดกรีด",
+ r_wet:"ฝนก่อนกรีด {mm} มม. และเพิ่งหยุดไม่ถึง {h} ชม. หน้ายางน่าจะยังเปียก",
+ r_dried:"มีฝนก่อนกรีด {mm} มม. แต่หยุดมาแล้ว {h} ชม. ให้ตรวจหน้ายางก่อนกรีด",
+ r_drizzle:"มีฝนปรอยก่อนกรีด {mm} มม. ตรวจหน้ายางก่อนกรีด",
+ r_rainWin:"คาดว่ามีฝนช่วงกรีดถึงเก็บน้ำยาง (โอกาสสูงสุด {p}%, รวม {mm} มม.) น้ำยางเสี่ยงเสีย",
+ r_probWin:"โอกาสฝนช่วงกรีด {p}% เตรียมเก็บน้ำยางเร็วขึ้น",
+ r_dew:"ความชื้นสูง {rh}% อาจมีน้ำค้างจับหน้ายาง",r_wind:"ลมแรงถึง {w} กม./ชม. ระวังกิ่งหักในสวน",
+ r_ok:"ไม่มีฝนก่อนและระหว่างช่วงกรีด อากาศเหมาะสม",n_winter:"อยู่ในช่วงยางผลัดใบ พิจารณาหยุดกรีดหรือลดรอบกรีดตามคำแนะนำของ กยท.",
+ fetchFail:"ดึงพยากรณ์ไม่สำเร็จ ตรวจอินเทอร์เน็ต",offline:"ออฟไลน์",demoTag:"ข้อมูลจำลอง · ",subLine:"กรีด {a}–{b} · อัปเดต {t}",
+ noData:"ข้อมูลไม่พอสำหรับประเมิน",offlineBanner:"ไม่มีสัญญาณ แสดงพยากรณ์ล่าสุดเมื่อ {t}",roundOf:"รอบกรีด {d}",
+ stRain:"ฝนก่อนกรีด มม.",stSince:"ฝนหยุดมาแล้ว",stProb:"โอกาสฝนช่วงกรีด",hrs:"{h} ชม.",fbTap:"✓ วันนี้กรีด",fbSkip:"✕ ไม่กรีด",
+ logEmpty:"ยังไม่มีบันทึก กด \"วันนี้กรีด\" หรือ \"ไม่กรีด\" ในหน้าวันนี้<br>ข้อมูลนี้ใช้เทียบความแม่นของคำแนะนำ",logAgree:"ตรงกับคำแนะนำ <b>{a}/{n}</b> ครั้ง",
+ logTap:"กรีด",logSkip:"ไม่กรีด",logSys:"ระบบ: {s}",
+ priceFail:"โหลดราคาไม่ได้ ใส่ราคาที่ร้านรับซื้อเองในช่องคำนวณได้",priceDate:"ราคาวันที่ <b>{d}</b>",auto:"อัปเดตอัตโนมัติ",source:"ที่มา: {s}",sourceDefault:"แหล่งข้อมูล",
+ stale:"ราคานี้ค้างมา {n} วันทำการแล้ว ควรเช็กราคาวันนี้กับร้านรับซื้อก่อนขาย",unitDrc:"บาท/กก. เนื้อยางแห้ง",unitKg:"บาท/กก.",range:"ช่วง {a}–{b}",flat:"ทรงตัว",
+ manual:" (กรอกราคาเอง)",shareAll:"ของฉันทั้งหมด",gross:"มูลค่าขายทั้งหมด {v} บาท",bahtBig:"{v} บาท",myShare:"ส่วนของฉัน {s}%",minusCost:" หักค่าใช้จ่าย {v} บาท",
+ fDrc:"{kg} กก. × {drc}% = เนื้อยางแห้ง {dry} กก. × {p} บาท",fKg:"{kg} กก. × {p} บาท",
+ proj7:"7 วันข้างหน้า พยากรณ์ว่ากรีดได้ {go} วัน",projCa:" และอีก {ca} วันต้องระวัง",projVal:"คาดรายได้ {v} บาท",projNote:"คิดจากผลผลิตต่อวันเท่ากับวันนี้ เป็นตัวเลขประมาณการ",
+ days:["อา.","จ.","อ.","พ.","พฤ.","ศ.","ส."],months:["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."],locale:"th-TH",switchTo:"EN",switchAria:"Switch to English"},
+en:{brand:"KonTadYang",tagline:"Read the sky. Check the price. Then tap.",title:"KonTadYang",loading:"Loading…",refresh:"↻ Refresh",fetching:"Fetching forecast…",
+ hourlyTitle:"Hourly rain, tonight to morning",lgBefore:"Before tapping",lgWindow:"Tapping & collection",lgRain:"Rain (mm)",weekTitle:"7-day outlook",logTitle:"Tapping log",
+ priceTitle:"Rubber prices & income",loadingPrices:"Loading prices…",calcTitle:"Income calculator",cType:"Rubber type sold",cKg:"Weight (kg)",cDrc:"Dry rubber content (%DRC)",
+ cPrice:"Price used (THB/kg)",cPriceNote:"Filled with the reference price; change it to your buyer's actual price.",cShare:"My share (owner / tapper split)",cCost:"Today's costs (THB), if any",
+ setTitle:"Plot settings",fName:"Plot name",fLat:"Latitude",fLon:"Longitude",gps:"📍 Use my current location",gpsFail:"Location unavailable, enter coordinates",fStart:"Tapping starts",fEnd:"Collection ends",
+ save:"Save and re-assess",demo:"Show demo (sample data)",langLabel:"Language",installTitle:"Install as a phone app",installHint:"Tap the button below to add the icon to your home screen.",installBtn:"Install app",
+ installIOS:"iPhone: open in Safari, tap Share (square with up arrow), then \"Add to Home Screen\".",
+ thresholdNote:"Thresholds are initial values for testing and should be tuned with experts and local field data.",
+ navToday:"Today",navWeek:"7 days",navLog:"Log",navPrice:"Prices",navSet:"Settings",myPlot:"My plot",
+ st_GO:"Good to tap",st_CAUTION:"Caution, decide on site",st_NO:"Don't tap",s_GO:"Tap",s_CAUTION:"Caution",s_NO:"No tap",
+ r_wet:"{mm} mm of rain before tapping, stopped less than {h} h ago. The bark is likely still wet.",
+ r_dried:"{mm} mm of rain before tapping, but it stopped {h} h ago. Check the bark before tapping.",
+ r_drizzle:"Light drizzle before tapping ({mm} mm). Check the bark before tapping.",
+ r_rainWin:"Rain expected during tapping/collection (max {p}%, total {mm} mm). Latex may be lost.",
+ r_probWin:"{p}% chance of rain while tapping. Plan to collect latex early.",
+ r_dew:"High humidity ({rh}%), dew may wet the tapping panel.",r_wind:"Wind up to {w} km/h, watch for falling branches.",
+ r_ok:"No rain before or during tapping. Conditions are good.",n_winter:"Leaf-shedding (wintering) season: consider pausing or reducing tapping as advised by RAOT.",
+ fetchFail:"Couldn't fetch the forecast. Check your internet.",offline:"Offline",demoTag:"Sample data · ",subLine:"Tap {a}–{b} · updated {t}",
+ noData:"Not enough data to assess",offlineBanner:"No signal. Showing the last forecast from {t}",roundOf:"Tapping round {d}",
+ stRain:"Rain before tapping (mm)",stSince:"Since rain stopped",stProb:"Rain chance while tapping",hrs:"{h} h",fbTap:"✓ I tapped",fbSkip:"✕ Didn't tap",
+ logEmpty:"No entries yet. Press \"I tapped\" or \"Didn't tap\" on the Today screen.<br>This is used to measure how accurate the advice is.",logAgree:"Matched the advice <b>{a}/{n}</b> times",
+ logTap:"Tapped",logSkip:"Skipped",logSys:"App: {s}",
+ priceFail:"Couldn't load prices. You can enter your buyer's price in the calculator.",priceDate:"Prices for <b>{d}</b>",auto:"auto-updated",source:"Source: {s}",sourceDefault:"Data source",
+ stale:"These prices are {n} working day(s) old. Check today's price with your buyer before selling.",unitDrc:"THB/kg dry rubber",unitKg:"THB/kg",range:"range {a}–{b}",flat:"unchanged",
+ manual:" (enter price)",shareAll:"All mine",gross:"Total sale value {v} THB",bahtBig:"{v} THB",myShare:"My share {s}%",minusCost:", minus costs {v} THB",
+ fDrc:"{kg} kg × {drc}% = {dry} kg dry rubber × {p} THB",fKg:"{kg} kg × {p} THB",
+ proj7:"Next 7 days: {go} good tapping day(s)",projCa:" plus {ca} caution day(s)",projVal:"Expected income {v} THB",projNote:"Assumes the same daily yield as today. This is an estimate.",
+ days:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],months:["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],locale:"en-GB",switchTo:"ไทย",switchAria:"เปลี่ยนเป็นภาษาไทย"}
+};
+// ชื่อชนิดยางภาษาอังกฤษ (ใช้เมื่อ prices.json ไม่มี name_en)
+const ITEM_EN={latex:"Field latex",usss:"Unsmoked sheet (5-market avg.)",usss_trang:"Unsmoked sheet (Trang market)",cup:"Cup lump",
+  usss_nat:"Unsmoked sheet grade 3 (national avg.)",rss3:"Ribbed smoked sheet grade 3"};
+let LANG=(()=>{try{const v=localStorage.getItem("lang");if(v==="th"||v==="en")return v}catch{}return(navigator.language||"th").toLowerCase().startsWith("th")?"th":"en"})();
+const t=(k,p={})=>{const s=(I18N[LANG][k]??I18N.th[k]??k);return typeof s==="string"?s.replace(/\{(\w+)\}/g,(_,x)=>p[x]??""):s};
+
+/* ===== ENGINE START (ตรงกับ engine.py) ===== */
+const CFG = {tapStart:2, collectEnd:8, lookback:6, dryHours:3, wetMm:1.0, lightMm:0.2, winMm:0.5,
+  probNo:70, probCa:40, dewSpread:1.0, rhDew:95, windCa:30, wintering:[2,3,4]};
+function parseHours(raw){const h=raw.hourly;return h.time.map((t,i)=>({time:new Date(t+":00"),
+  rain:h.precipitation?.[i]??0, prob:h.precipitation_probability?.[i]??0, rh:h.relative_humidity_2m?.[i]??0,
+  temp:h.temperature_2m?.[i]??0, dew:h.dew_point_2m?.[i]??-99, wind:h.wind_speed_10m?.[i]??0}));}
+// เหตุผลเก็บเป็น [รหัสข้อความ, ค่าตัวเลข] แล้วแปลเป็นภาษาที่เลือกตอนแสดงผล
+function assessDay(hours, day, c){
+  const H=3600e3, d0=new Date(day.getFullYear(),day.getMonth(),day.getDate()).getTime();
+  const start=d0+c.tapStart*H, end=d0+c.collectEnd*H, from=start-c.lookback*H;
+  const look=hours.filter(x=>x.time>=from&&x.time<start), win=hours.filter(x=>x.time>=start&&x.time<end);
+  if(win.length<c.collectEnd-c.tapStart||look.length<c.lookback) return null;
+  const r1=v=>Math.round(v*10)/10;
+  const lookRain=r1(look.reduce((s,x)=>s+x.rain,0)), rainy=look.filter(x=>x.rain>=c.lightMm);
+  const since=rainy.length?Math.max(0,(start-rainy[rainy.length-1].time)/H):null;
+  const winRain=r1(win.reduce((s,x)=>s+x.rain,0)), winMax=Math.max(...win.map(x=>x.rain)), winProb=Math.max(...win.map(x=>x.prob));
+  const maxWind=Math.max(...win.map(x=>x.wind)), f=win[0];
+  let level=0, score=100; const reasons=[], notes=[];
+  const bump=(lv,pts,k,p)=>{level=Math.max(level,lv);score-=pts;reasons.push([lv,k,p])};
+  if(lookRain>=c.wetMm&&(since===null||since<c.dryHours)) bump(2,45,"r_wet",{mm:lookRain,h:c.dryHours});
+  else if(lookRain>=c.wetMm) bump(1,20,"r_dried",{mm:lookRain,h:since.toFixed(0)});
+  else if(rainy.length) bump(1,10,"r_drizzle",{mm:lookRain});
+  if(winMax>=c.winMm||winProb>=c.probNo) bump(2,45,"r_rainWin",{p:winProb.toFixed(0),mm:winRain});
+  else if(winProb>=c.probCa||winRain>0) bump(1,20,"r_probWin",{p:winProb.toFixed(0)});
+  if(f.rh>=c.rhDew&&(f.temp-f.dew)<=c.dewSpread) bump(1,10,"r_dew",{rh:f.rh.toFixed(0)});
+  if(maxWind>=c.windCa) bump(1,10,"r_wind",{w:maxWind.toFixed(0)});
+  if(c.wintering.includes(day.getMonth()+1)) notes.push(["n_winter",{}]);
+  if(!reasons.length) reasons.push([0,"r_ok",{}]);
+  const rs=reasons.sort((a,b)=>b[0]-a[0]).map(r=>[r[1],r[2]]);
+  const status=["GO","CAUTION","NO"][level];
+  return {day:new Date(d0),status,score:Math.max(0,Math.min(100,score)),reasons:rs,notes,
+    lookRain,since:since===null?null:r1(since),winRain,winProb,start,end,from};
+}
+function assessRange(hours,c){const seen=new Set(),out=[];for(const x of hours){const k=x.time.toDateString();
+  if(seen.has(k))continue;seen.add(k);const a=assessDay(hours,x.time,c);if(a)out.push(a);}return out;}
+/* ===== ENGINE END ===== */
+
+{
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+let plot=store.get("plot",{name:"",lat:7.5563,lon:99.6114,tapStart:2,collectEnd:8});
+if(plot.name==="สวนของฉัน"||plot.name==="My plot")plot.name="";   // ชื่อค่าเริ่มต้น ให้แปลตามภาษา
+let state={hours:[],days:[],next:null,demo:false,meta:null,status:"loading"};
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const fmtDay=d=>`${t("days")[d.getDay()]} ${d.getDate()} ${t("months")[d.getMonth()]}`;
+const hh=n=>String(n).padStart(2,"0")+":00";
+const COL={GO:"#1e9e5a",CAUTION:"#d99a00",NO:"#d23b2e"};
+const tr=([k,p])=>t(k,p);
+const plotName=()=>plot.name||t("myPlot");
+
+for(const id of["fStart","fEnd"])$(id).innerHTML=Array.from({length:24},(_,i)=>`<option value="${i}">${hh(i)}</option>`).join("");
+function fillForm(){$("fName").value=plot.name;$("fName").placeholder=t("myPlot");$("fLat").value=plot.lat;$("fLon").value=plot.lon;$("fStart").value=plot.tapStart;$("fEnd").value=plot.collectEnd;}
+
+function applyLang(){
+  document.documentElement.lang=LANG;document.title=t("title");
+  document.querySelectorAll("[data-i18n]").forEach(el=>{el.textContent=t(el.dataset.i18n)});
+  $("langBtn").textContent=t("switchTo");$("langBtn").setAttribute("aria-label",t("switchAria"));$("langSel").value=LANG;
+  if(isIOS&&!standalone)$("installHint").textContent=t("installIOS");
+  fillForm();renderSub();
+  if(state.status==="ok")render();else if(state.status==="fail")renderFail();
+  renderPrices();
+}
+function setLang(l){LANG=l;try{localStorage.setItem("lang",l)}catch{}applyLang();}
+
+async function load(){
+  state.status="loading";$("plotName").textContent=plotName();$("plotSub").textContent=t("fetching");
+  const q=new URLSearchParams({latitude:plot.lat,longitude:plot.lon,hourly:"precipitation,precipitation_probability,relative_humidity_2m,temperature_2m,dew_point_2m,wind_speed_10m",past_days:1,forecast_days:7,timezone:"Asia/Bangkok"});
+  try{const r=await fetch("https://api.open-meteo.com/v1/forecast?"+q);if(!r.ok)throw 0;
+    const raw=await r.json();store.set("last",{raw,at:Date.now(),lat:plot.lat,lon:plot.lon});
+    run(parseHours(raw),false);}
+  catch{ const last=store.get("last",null);
+    if(last&&last.lat==plot.lat&&last.lon==plot.lon){run(parseHours(last.raw),false,last.at);return;}
+    state.status="fail";renderFail();}
+}
+function renderFail(){
+  $("today").className="verdict";
+  $("today").innerHTML=`<div class="msg">${esc(t("fetchFail"))}<br><button class="btn alt" id="demo2" style="margin-top:12px">${esc(t("demo"))}</button></div>`;
+  $("plotSub").textContent=t("offline");$("demo2").onclick=demo;
+}
+function run(hours,demo,offlineAt){
+  const c={...CFG,tapStart:+plot.tapStart,collectEnd:+plot.collectEnd};
+  state.hours=hours;state.demo=demo;state.days=assessRange(hours,c);
+  const now=Date.now();state.next=state.days.find(d=>d.end>now)||state.days[0];
+  state.meta={c,at:offlineAt||Date.now(),demo};state.offlineAt=offlineAt||null;state.status="ok";
+  renderSub();render();
+}
+function renderSub(){
+  $("plotName").textContent=plotName();
+  if(!state.meta)return;const {c,at,demo}=state.meta;
+  $("plotSub").textContent=(demo?t("demoTag"):"")+t("subLine",{a:hh(c.tapStart),b:hh(c.collectEnd),t:new Date(at).toLocaleTimeString(t("locale"),{hour:"2-digit",minute:"2-digit"})});
+}
+function dial(score,st){const r=40,C=2*Math.PI*r,v=C*score/100;return `<svg class="dial" viewBox="0 0 92 92" role="img" aria-label="${score}/100"><circle cx="46" cy="46" r="${r}" fill="none" stroke="#eceee9" stroke-width="9"/>
+<circle cx="46" cy="46" r="${r}" fill="none" stroke="${COL[st]}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${v} ${C}" transform="rotate(-90 46 46)"/>
+<text x="46" y="52" text-anchor="middle" font-size="22" font-weight="700" fill="currentColor">${score}</text></svg>`;}
+function render(){
+  const a=state.next;if(!a){$("today").innerHTML=`<div class="msg">${esc(t("noData"))}</div>`;return;}
+  const fb=store.get("log",{})[a.day.toDateString()];
+  $("today").className="verdict "+a.status;
+  document.querySelector(".scene").classList.toggle("wet",a.status==="NO");
+  const off=state.offlineAt?`<div class="offline">${esc(t("offlineBanner",{t:new Date(state.offlineAt).toLocaleString(t("locale"),{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}))}</div>`:"";
+  $("today").innerHTML=off+`<div class="v-row">${dial(a.score,a.status)}<div><div class="v-when">${esc(t("roundOf",{d:fmtDay(a.day)}))}</div><div class="v-label">${esc(t("st_"+a.status))}</div></div></div>
+  <ul class="reasons">${a.reasons.map(r=>`<li>${esc(tr(r))}</li>`).join("")}</ul>
+  ${a.notes.map(n=>`<div class="note">ℹ️ ${esc(tr(n))}</div>`).join("")}
+  <div class="stats"><div class="stat"><b>${a.lookRain}</b><span>${esc(t("stRain"))}</span></div>
+  <div class="stat"><b>${a.since===null?"–":esc(t("hrs",{h:a.since}))}</b><span>${esc(t("stSince"))}</span></div>
+  <div class="stat"><b>${Math.round(a.winProb)}%</b><span>${esc(t("stProb"))}</span></div></div>
+  <div class="feedback"><button class="btn${fb==="tap"?"":" alt"}" data-fb="tap">${esc(t("fbTap"))}</button><button class="btn${fb==="skip"?"":" alt"}" data-fb="skip">${esc(t("fbSkip"))}</button></div>`;
+  document.querySelectorAll("[data-fb]").forEach(b=>b.onclick=()=>{const l=store.get("log",{});l[a.day.toDateString()]=b.dataset.fb;
+    l.__meta=l.__meta||{};l.__meta[a.day.toDateString()]=a.status;store.set("log",l);render();});
+  const span=state.hours.filter(x=>x.time>=a.from-2*3600e3&&x.time<a.end);
+  const mx=Math.max(2,...span.map(x=>x.rain));
+  $("tl").innerHTML=span.map(x=>{const cls=x.time>=a.start?"win":x.time>=a.from?"look":"";
+    return `<div class="hr ${cls}"><div>${hh(x.time.getHours())}</div><div class="bar"><i style="height:${Math.max(3,x.rain/mx*100)}%"></i></div><div>${x.rain.toFixed(1)}</div><div style="color:#5d6b63">${Math.round(x.prob)}%</div></div>`}).join("");
+  $("days").innerHTML=state.days.filter(d=>d.end>Date.now()-864e5).map(d=>`<div class="day"><div style="white-space:nowrap"><b>${esc(fmtDay(d.day))}</b></div>
+    <div style="font-size:14px;color:#5d6b63">${esc(tr(d.reasons[0]))}</div><span class="pill p${d.status}">${esc(t("s_"+d.status))}</span></div>`).join("");
+  renderLog();
+  renderCalc();
+}
+function renderLog(){const l=store.get("log",{}),meta=l.__meta||{};const ks=Object.keys(l).filter(k=>k!=="__meta").sort((a,b)=>new Date(b)-new Date(a));
+  if(!ks.length){$("log").innerHTML=`<div class="msg">${t("logEmpty")}</div>`;return;}
+  const agree=ks.filter(k=>(l[k]==="tap")===(meta[k]==="GO"||meta[k]==="CAUTION")).length;
+  $("log").innerHTML=`<div style="margin-bottom:10px">${t("logAgree",{a:agree,n:ks.length})}</div>`+ks.map(k=>`<div class="day" style="margin-bottom:6px"><b>${esc(fmtDay(new Date(k)))}</b><span>${esc(t(l[k]==="tap"?"logTap":"logSkip"))}</span><span class="pill p${meta[k]||"GO"}">${esc(t("logSys",{s:meta[k]?t("s_"+meta[k]):"–"}))}</span></div>`).join("");}
+
+function demo(){ // ข้อมูลจำลอง: คืนแรกฝนหัวค่ำแล้วหยุด, คืนที่สองฝนตอนเช้า, ที่เหลือแห้ง
+  const base=new Date();base.setHours(0,0,0,0);base.setDate(base.getDate()-1);const hrs=[];
+  for(let i=0;i<24*8;i++){const t=new Date(base.getTime()+i*3600e3),h=t.getHours(),d=Math.floor(i/24);
+    let rain=0,prob=8;if(d===1&&h>=19&&h<=21){rain=[3.2,1.4,0.3][h-19];prob=80}
+    if(d===2&&h>=5&&h<=7){rain=1.2;prob=75} if(d===4&&h>=3&&h<=5)prob=50;
+    hrs.push({time:t,rain,prob,rh:h<7?93:75,temp:h<7?23.5:30,dew:22,wind:6});}
+  run(hrs,true);show("today");
+}
+function show(v){document.querySelectorAll(".view").forEach(s=>s.classList.toggle("on",s.id==="v-"+v));
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>show(b.dataset.v));
+$("refresh").onclick=load;$("demo").onclick=demo;
+$("langBtn").onclick=()=>setLang(LANG==="th"?"en":"th");
+$("langSel").onchange=e=>setLang(e.target.value);
+$("gps").onclick=()=>{if(!navigator.geolocation)return;navigator.geolocation.getCurrentPosition(p=>{$("fLat").value=p.coords.latitude.toFixed(4);$("fLon").value=p.coords.longitude.toFixed(4)},()=>{$("gps").textContent=t("gpsFail")})};
+$("setForm").onsubmit=e=>{e.preventDefault();const s=+$("fStart").value,en=+$("fEnd").value;
+  if(en<=s){$("fEnd").focus();return;}
+  plot={name:$("fName").value.trim(),lat:+$("fLat").value,lon:+$("fLon").value,tapStart:s,collectEnd:en};store.set("plot",plot);load();show("today");};
+// ---- PWA: ติดตั้งแอป + ทำงานออฟไลน์
+if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
+let deferred=null;
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e;if(!standalone)$("installBox").style.display="block";});
+if(isIOS&&!standalone){$("installBox").style.display="block";$("installBtn").style.display="none";}
+$("installBtn").onclick=async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice.catch(()=>{});deferred=null;$("installBox").style.display="none";};
+addEventListener("appinstalled",()=>{$("installBox").style.display="none";});
+// ---- ราคายางและคำนวณรายได้
+let prices=null;
+const num=v=>{const n=parseFloat(String(v).replace(/,/g,""));return isFinite(n)?n:0};
+const baht=n=>n.toLocaleString(t("locale"),{minimumFractionDigits:2,maximumFractionDigits:2});
+const itemName=it=>LANG==="en"?(it.name_en||ITEM_EN[it.id]||it.name):it.name;
+const sourceName=()=>LANG==="en"?(prices.source_en||prices.source||""):(prices.source||"");
+let calc=store.get("calc",{type:"latex",kg:30,drc:33,price:"",share:100,cost:0,priceFor:""});
+async function loadPrices(){
+  try{const r=await fetch("prices.json",{cache:"no-store"});if(!r.ok)throw 0;prices=await r.json();store.set("prices",prices);}
+  catch{prices=store.get("prices",null);}
+  renderPrices();
+}
+function renderPrices(){
+  if(!prices){$("priceList").innerHTML=`<div class="msg">${esc(t("priceFail"))}</div>`;$("priceHead").textContent="";syncTypes();renderCalc();return;}
+  syncTypes();
+  const d=new Date(prices.updated+"T12:00:00");
+  let age=0;{const td=new Date();td.setHours(0,0,0,0);for(let x=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1);x<td;x.setDate(x.getDate()+1)){const w=x.getDay();if(w&&w<6)age++;}}
+  const dTxt=d.toLocaleDateString(t("locale"),{day:"numeric",month:"short",year:"numeric"});
+  const src=prices.source_url&&/^https:\/\//.test(prices.source_url)?`<a href="${esc(prices.source_url)}" target="_blank" rel="noopener">${esc(sourceName()||t("sourceDefault"))}</a>`:esc(sourceName());
+  $("priceHead").innerHTML=t("priceDate",{d:esc(dTxt)})+(prices.auto?` · <span style="color:#157a45">${esc(t("auto"))}</span>`:"")+`<br>${t("source",{s:src})}`+
+    (age>=1?`<div class="offline" style="margin:8px 0 0">${esc(t("stale",{n:age}))}</div>`:"");
+  $("priceList").innerHTML=prices.items.map(it=>{const c=num(it.change),cls=c>0?"up":c<0?"down":"flat";
+    return `<div class="price-row"><div>${esc(itemName(it))}<div class="note" style="margin:0">${esc(t(it.basis==="drc"?"unitDrc":"unitKg"))}${it.low&&it.high?" · "+esc(t("range",{a:baht(num(it.low)),b:baht(num(it.high))})):""}</div></div>
+    <div style="text-align:right"><b>${baht(num(it.price))}</b><div class="${cls}" style="font-size:14px">${c>0?"▲ +":c<0?"▼ ":"– "}${c?baht(Math.abs(c)):esc(t("flat"))}</div></div></div>`}).join("");
+  renderCalc();
+}
+const BASE_TYPES=[{id:"latex",name:"น้ำยางสด",drc:true},{id:"usss",name:"ยางแผ่นดิบ",drc:false},{id:"cup",name:"ขี้ยางก้อนถ้วย",drc:true}];
+const DEF_DRC={latex:33,cup:60};
+let TYPES=BASE_TYPES;
+function syncTypes(){
+  const fromPrices=(prices?.items||[]).map(it=>({id:it.id,name:itemName(it),drc:it.basis==="drc"}));
+  const has=k=>fromPrices.some(x=>x.id===k||x.id.startsWith(k+"_"));
+  TYPES=fromPrices.concat(BASE_TYPES.filter(x=>!has(x.id)).map(x=>({...x,name:(LANG==="en"?ITEM_EN[x.id]:x.name)+(fromPrices.length?t("manual"):"")})));
+  $("cType").innerHTML=TYPES.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("");
+  if(!TYPES.some(x=>x.id===calc.type))calc.type=TYPES[0].id;
+}
+const SHARES=[100,60,50,40];
+function refPrice(id){const it=prices?.items?.find(x=>x.id===id);return it?num(it.price):null}
+function fillCalc(){$("cType").value=calc.type;$("cKg").value=calc.kg;$("cDrc").value=calc.drc;$("cCost").value=calc.cost;
+  const ref=refPrice(calc.type);
+  if(calc.price===""||calc.priceFor!==(prices?.updated+calc.type)){ if(ref!=null){calc.price=ref;calc.priceFor=prices.updated+calc.type;} }
+  $("cPrice").value=calc.price;}
+function renderCalc(fill=true){
+  if(fill)fillCalc();
+  const ty=TYPES.find(x=>x.id===calc.type)||TYPES[0];
+  $("drcWrap").style.display=ty.drc?"":"none";
+  $("shares").innerHTML=SHARES.map(s=>`<button type="button" class="chip${calc.share==s?" on":""}" data-share="${s}">${s===100?esc(t("shareAll")):s+"%"}</button>`).join("");
+  document.querySelectorAll("[data-share]").forEach(b=>b.onclick=()=>{calc.share=+b.dataset.share;store.set("calc",calc);renderCalc(false);});
+  const kg=num(calc.kg),drc=num(calc.drc),price=num(calc.price),share=num(calc.share),cost=num(calc.cost);
+  const dryKg=ty.drc?kg*drc/100:kg, gross=dryKg*price, mine=gross*share/100-cost;
+  const formula=ty.drc?t("fDrc",{kg,drc,dry:dryKg.toFixed(2),p:baht(price)}):t("fKg",{kg,p:baht(price)});
+  // คาดการณ์ 7 วันจากผลประเมินอากาศ
+  const ahead=state.days.filter(d=>d.end>Date.now()).slice(0,7);
+  const go=ahead.filter(d=>d.status==="GO").length, ca=ahead.filter(d=>d.status==="CAUTION").length;
+  const val=baht(Math.max(0,mine)*go)+(ca?` – ${baht(Math.max(0,mine)*(go+ca))}`:"");
+  const proj=ahead.length?`<div style="border-top:1px solid rgba(255,255,255,.2);margin-top:12px;padding-top:10px">
+    <div class="sub2">${esc(t("proj7",{go})+(ca?t("projCa",{ca}):""))}</div>
+    <div style="font-size:20px;font-weight:600">${esc(t("projVal",{v:val}))}</div>
+    <div class="sub2">${esc(t("projNote"))}</div></div>`:"";
+  $("cOut").innerHTML=`<div class="sub2">${esc(t("gross",{v:baht(gross)}))}</div>
+    <div class="big">${esc(t("bahtBig",{v:baht(mine)}))}</div>
+    <div class="sub2">${esc(t("myShare",{s:share})+(cost?t("minusCost",{v:baht(cost)}):""))}</div>
+    <div class="sub2" style="margin-top:6px">${esc(formula)}</div>${proj}`;
+}
+function saveCalc(){store.set("calc",calc);renderCalc();}
+$("cType").onchange=e=>{calc.type=e.target.value;const ty=TYPES.find(x=>x.id===calc.type);if(ty.drc)calc.drc=DEF_DRC[calc.type]??(calc.type.startsWith("cup")?60:33);calc.price="";saveCalc();};
+for(const [id,k] of [["cKg","kg"],["cDrc","drc"],["cCost","cost"]])$(id).oninput=e=>{calc[k]=e.target.value;store.set("calc",calc);renderCalc(false);};
+$("cPrice").oninput=e=>{calc.price=e.target.value;calc.priceFor=(prices?.updated||"")+calc.type;store.set("calc",calc);renderCalc(false);};
+addEventListener("online",()=>{load();loadPrices();});
+applyLang();
+loadPrices();
+load();
+}
+</script>
+</body>
+</html>

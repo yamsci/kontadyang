@@ -1,0 +1,33 @@
+# อัปเดตราคายางอัตโนมัติจากสมาคมยางพาราไทย ทุกวันจันทร์–ศุกร์
+# เวลาเป็น UTC: 03:17, 05:17, 09:17 = 10:17, 12:17, 16:17 น. เวลาไทย
+name: อัปเดตราคายาง
+
+on:
+  schedule:
+    - cron: "17 3,5,9 * * 1-5"
+  workflow_dispatch: {}   # กดรันเองได้ที่แท็บ Actions
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: ดึงราคาและเขียน prices.json
+        run: python scripts/update_prices.py
+      - name: บันทึกถ้าราคาเปลี่ยน
+        run: |
+          if git diff --quiet prices.json; then
+            echo "ราคาไม่เปลี่ยน"
+          else
+            git config user.name "kontadyang-bot"
+            git config user.email "kontadyang-bot@users.noreply.github.com"
+            git add prices.json
+            git commit -m "อัปเดตราคายาง $(date -u +%Y-%m-%d)"
+            git push
+          fi

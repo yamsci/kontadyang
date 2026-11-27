@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>อัปเดตราคายาง</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* หน้าสำหรับผู้ดูแล: กรอกราคาวันนี้ → ได้ข้อความ prices.json ไปวางใน GitHub */
+:root{--forest:#14392a;--leaf:#1f5a40;--latex:#f7f6f0;--line:#e3e6e0;--muted:#5d6b63}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--latex);color:#17201b;font:16px/1.5 "IBM Plex Sans Thai",system-ui,sans-serif}
+header{background:var(--forest);color:#fff;padding:20px 18px}
+h1{margin:0;font-size:26px}header p{margin:2px 0 0;color:#c9dbd1;font-size:14px}
+main{max-width:520px;margin:0 auto;padding:16px 14px 40px;display:grid;gap:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:12px}
+label{display:grid;gap:4px;font-size:14px;color:var(--muted)}
+input{font:inherit;font-size:16px;padding:10px 12px;border:1px solid #d5d9d2;border-radius:12px;min-height:44px;color:#17201b;background:#fff}
+.row{display:grid;grid-template-columns:1fr 110px;gap:10px;align-items:end}
+.btn{background:var(--leaf);color:#fff;border:0;border-radius:14px;min-height:48px;font:inherit;font-weight:600}
+textarea{width:100%;min-height:220px;font:13px/1.45 ui-monospace,Menlo,monospace;border:1px solid #d5d9d2;border-radius:12px;padding:10px}
+ol{margin:0;padding-left:20px}li{margin:4px 0}
+.ok{color:#157a45;font-weight:600}
+</style>
+</head>
+<body>
+<header><h1>อัปเดตราคายางวันนี้ (สำรอง)</h1><p>สำหรับผู้ดูแลแอป "คนตัดยาง"</p></header>
+<main>
+  <div class="card" style="background:#eef4f0;border:0">ปกติราคาอัปเดตอัตโนมัติทุกวันทำการ ใช้หน้านี้เฉพาะวันที่ระบบอัตโนมัติดึงราคาไม่ได้ หรือต้องการแก้ราคาเอง</div>
+  <form class="card" id="f" onsubmit="return false">
+    <label>วันที่ของราคา<input type="date" id="date"></label>
+    <label>แหล่งที่มา<input id="source" value="สมาคมยางพาราไทย (thainr.com) ราคาเสนอซื้อในตลาดท้องถิ่น"></label>
+    <div id="rows"></div>
+  </form>
+  <div class="card">
+    <b>ข้อความสำหรับไฟล์ prices.json</b>
+    <textarea id="out" readonly></textarea>
+    <button class="btn" id="copy" type="button">คัดลอกข้อความ</button>
+    <div id="msg" class="ok" aria-live="polite"></div>
+  </div>
+  <div class="card">
+    <b>นำไปใช้ใน GitHub</b>
+    <ol>
+      <li>เปิด repository ของแอป แล้วกดไฟล์ <b>prices.json</b></li>
+      <li>กดรูปดินสอ (Edit) แล้วลบข้อความเดิมทั้งหมด</li>
+      <li>วางข้อความที่คัดลอกไป แล้วกด <b>Commit changes</b></li>
+      <li>ภายในราว 1–2 นาที แอปของทุกคนจะเห็นราคาใหม่เมื่อเปิดแอป</li>
+    </ol>
+  </div>
+</main>
+<script>
+{
+const ITEMS=[["latex","น้ำยางสด","drc"],["usss_trang","ยางแผ่นดิบ (ตลาดตรัง)","weight"],["usss","ยางแผ่นดิบ (เฉลี่ย 5 ตลาด)","weight"],["cup","ขี้ยางก้อนถ้วย","drc"]];
+const $=id=>document.getElementById(id);
+let prev=null;
+$("date").value=new Date(Date.now()+7*3600e3).toISOString().slice(0,10);
+$("rows").innerHTML=ITEMS.map(([id,name])=>`<div class="row"><label>${name} (บาท/กก.)<input id="p_${id}" inputmode="decimal"></label>
+  <label>เปลี่ยนแปลง<input id="c_${id}" inputmode="decimal" placeholder="อัตโนมัติ"></label></div>`).join("");
+const n=v=>{const x=parseFloat(String(v).replace(/,/g,""));return isFinite(x)?Math.round(x*100)/100:null};
+function build(){
+  const items=ITEMS.map(([id,name,basis])=>{const price=n($("p_"+id).value);
+    let change=n($("c_"+id).value);
+    if(change===null&&prev&&price!==null){const old=prev.items?.find(x=>x.id===id);if(old)change=Math.round((price-old.price)*100)/100;}
+    return {id,name,price:price??0,change:change??0,basis};});
+  $("out").value=JSON.stringify({updated:$("date").value,source:$("source").value,items},null,2);
+}
+// ดึงราคาเดิมมาเติม เพื่อคำนวณการเปลี่ยนแปลงให้อัตโนมัติ
+fetch("prices.json",{cache:"no-store"}).then(r=>r.json()).then(j=>{prev=j;
+  for(const it of j.items||[]){const el=$("p_"+it.id);if(el)el.placeholder="เดิม "+it.price;}build();}).catch(build);
+$("f").addEventListener("input",build);
+$("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("out").value);$("msg").textContent="คัดลอกแล้ว";}
+  catch{$("out").select();$("msg").textContent="กดค้างที่ข้อความแล้วเลือกคัดลอก";}};
+build();
+}
+</script>
+</body>
+</html>
