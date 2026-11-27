@@ -1,51 +1,25 @@
 {
   "updated": "2026-11-26",
-  "source": "สมาคมยางพาราไทย (thainr.com)",
-  "source_en": "Thai Rubber Association (thainr.com)",
-  "source_url": "https://www.thainr.com/th/?detail=pr-local",
-  "fetched_at": "2026-11-27T10:02+07:00",
+  "source": "ราคาเกษตร (rakakaset.com) อ้างอิงสำนักงานเศรษฐกิจการเกษตร",
+  "source_en": "Rakakaset.com (ref. Office of Agricultural Economics)",
+  "source_url": "https://rakakaset.com/ยางพารา/",
+  "fetched_at": "2026-11-27T10:55+07:00",
   "auto": true,
   "items": [
     {
-      "id": "latex",
-      "name": "น้ำยางสด",
-      "name_en": "Field latex",
-      "price": 77.3,
-      "change": -0.2,
-      "basis": "drc",
-      "date": "2026-11-26",
-      "src": "thainr"
-    },
-    {
-      "id": "usss_trang",
-      "name": "ยางแผ่นดิบ (ตลาดตรัง)",
-      "name_en": "Unsmoked sheet (Trang market)",
-      "price": 80.5,
-      "change": 0.0,
+      "id": "usss_nat",
+      "name": "ยางแผ่นดิบชั้น 3 (เฉลี่ยทั้งประเทศ)",
+      "name_en": "Unsmoked sheet grade 3 (national avg.)",
+      "price": 82.91,
+      "change": 1.28,
       "basis": "weight",
+      "low": 81.55,
+      "high": 84.26,
       "date": "2026-11-26",
-      "src": "thainr"
-    },
-    {
-      "id": "usss",
-      "name": "ยางแผ่นดิบ (เฉลี่ย 5 ตลาด)",
-      "name_en": "Unsmoked sheet (5-market avg.)",
-      "price": 81.2,
-      "change": 0.2,
-      "basis": "weight",
-      "date": "2026-11-26",
-      "src": "thainr"
-    },
-    {
-      "id": "cup",
-      "name": "ขี้ยางก้อนถ้วย",
-      "name_en": "Cup lump",
-      "price": 71.0,
-      "change": 0.5,
-      "basis": "drc",
-      "date": "2026-11-26",
-      "src": "thainr"
+      "src": "rakakaset"
     }
   ],
-  "warnings": []
+  "warnings": [
+    "ไม่พบแถวราคาในตาราง (หน้าเว็บอาจเปลี่ยนรูปแบบ หรือยังไม่มีข้อมูลของเดือนนี้)"
+  ]
 }
