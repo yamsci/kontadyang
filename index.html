@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#14392a">
 <meta name="description" content="คนตัดยาง — แลฟ้า ดูราคา ก่อนออกสวน">
 <link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="lib/leaflet.css">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -79,6 +80,15 @@ nav button{background:none;border:0;font:inherit;font-size:14px;padding:10px 0 c
 nav button.on{color:var(--leaf);font-weight:700}
 nav svg{display:block;margin:0 auto 2px}
 .view{display:none}.view.on{display:block}
+.mapbox{display:grid;gap:8px}
+.msearch{display:grid;grid-template-columns:1fr auto;gap:8px}
+#map{height:320px;border-radius:14px;border:1px solid var(--line);background:#dfe9d8;z-index:0}
+.leaflet-container{font:inherit;font-size:14px}
+.maptools{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn.sm{min-height:44px;padding:8px 12px;font-size:15px}
+.pin svg{filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}
+.coord{font-size:15px;color:var(--ink);background:#eef4f0;border-radius:10px;padding:8px 12px}
+details summary{cursor:pointer;color:var(--leaf);font-size:15px;padding:6px 0;min-height:44px;display:flex;align-items:center}
 .view>h2:first-child{color:#fff;margin-top:6px;text-shadow:0 1px 6px rgba(0,0,0,.45)}
 .msg{padding:16px;text-align:center;color:var(--muted)}
 .price-row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 10px;padding:12px 0;border-bottom:1px solid var(--line)}
@@ -154,12 +164,23 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     <section class="view" id="v-set"><h2 data-i18n="setTitle">ตั้งค่าสวน</h2>
       <form class="card form" id="setForm">
         <label><span data-i18n="fName">ชื่อสวน</span><input id="fName"></label>
-        <div class="row2"><label><span data-i18n="fLat">ละติจูด</span><input id="fLat" inputmode="decimal" value="7.5563"></label>
-        <label><span data-i18n="fLon">ลองจิจูด</span><input id="fLon" inputmode="decimal" value="99.6114"></label></div>
-        <button type="button" class="btn alt" id="gps" data-i18n="gps">📍 ใช้ตำแหน่งปัจจุบัน</button>
+        <div class="mapbox" id="mapbox">
+          <b data-i18n="mTitle">ปักหมุดตำแหน่งสวนยาง</b>
+          <div class="note" style="margin:0" data-i18n="mHint">แตะบนแผนที่ หรือลากหมุดไปวางที่สวน ไม่ต้องอยู่ที่สวนก็ตั้งได้</div>
+          <div class="msearch"><input id="mSearch" autocomplete="off" enterkeyhint="search"><button type="button" class="btn sm" id="mGo" data-i18n="mGo">ค้นหา</button></div>
+          <div class="note" id="mMsg" style="margin:0" aria-live="polite"></div>
+          <div id="map" role="application"></div>
+          <div class="maptools"><button type="button" class="btn alt sm" id="mLayer" data-i18n="mSat">🛰 ภาพดาวเทียม</button>
+            <button type="button" class="btn alt sm" id="gps" data-i18n="gpsHere">📍 ที่ที่ยืนอยู่</button></div>
+          <div class="coord" id="mCoord"></div>
+        </div>
+        <details id="manualBox"><summary data-i18n="manualCoords">กรอกพิกัดเอง</summary>
+          <div class="row2"><label><span data-i18n="fLat">ละติจูด</span><input id="fLat" inputmode="decimal" value="7.5563"></label>
+          <label><span data-i18n="fLon">ลองจิจูด</span><input id="fLon" inputmode="decimal" value="99.6114"></label></div>
+        </details>
         <div class="row2"><label><span data-i18n="fStart">เริ่มกรีด</span><select id="fStart"></select></label>
         <label><span data-i18n="fEnd">เก็บน้ำยางเสร็จ</span><select id="fEnd"></select></label></div>
-        <button class="btn" data-i18n="save">บันทึกและประเมินใหม่</button>
+        <button class="btn" id="saveBtn" data-i18n="save">บันทึกและประเมินใหม่</button>
         <button type="button" class="btn alt" id="demo" data-i18n="demo">ดูตัวอย่าง (ข้อมูลจำลอง)</button>
         <label><span data-i18n="langLabel">ภาษา</span><select id="langSel"><option value="th">ไทย</option><option value="en">English</option></select></label>
         <div id="installBox" class="card" style="background:#eef4f0;border:0">
@@ -180,6 +201,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   </div></nav>
 </div>
 
+<script src="lib/leaflet.js"></script>
 <script>
 /* ===== I18N: ข้อความทุกจุดของแอป (เพิ่มภาษาใหม่ได้โดยเพิ่มชุดข้อความ) ===== */
 const I18N={
@@ -187,7 +209,7 @@ th:{brand:"คนตัดยาง",tagline:"แลฟ้า ดูราคา
  hourlyTitle:"ฝนรายชั่วโมงคืนนี้ถึงเช้า",lgBefore:"ก่อนกรีด",lgWindow:"ช่วงกรีด–เก็บน้ำยาง",lgRain:"ฝน (มม.)",weekTitle:"แนวโน้ม 7 วัน",logTitle:"บันทึกการกรีด",
  priceTitle:"ราคายางและรายได้",loadingPrices:"กำลังโหลดราคา…",calcTitle:"คำนวณรายได้",cType:"ชนิดยางที่ขาย",cKg:"น้ำหนักที่ชั่งได้ (กก.)",cDrc:"เปอร์เซ็นต์เนื้อยาง (%DRC)",
  cPrice:"ราคาที่ใช้คำนวณ (บาท/กก.)",cPriceNote:"เติมราคาอ้างอิงให้อัตโนมัติ แก้เป็นราคาที่ร้านรับซื้อจริงได้",cShare:"ส่วนแบ่งของฉัน (เจ้าของสวน/ผู้กรีด)",cCost:"ค่าใช้จ่ายวันนี้ (บาท) ถ้ามี",
- setTitle:"ตั้งค่าสวน",fName:"ชื่อสวน",fLat:"ละติจูด",fLon:"ลองจิจูด",gps:"📍 ใช้ตำแหน่งปัจจุบัน",gpsFail:"เปิดตำแหน่งไม่ได้ กรอกพิกัดเอง",fStart:"เริ่มกรีด",fEnd:"เก็บน้ำยางเสร็จ",
+ setTitle:"ตั้งค่าสวน",mTitle:"ปักหมุดตำแหน่งสวนยาง",mHint:"แตะบนแผนที่ หรือลากหมุดไปวางที่สวน ไม่ต้องอยู่ที่สวนก็ตั้งได้",mGo:"ค้นหา",mSearchPh:"ชื่อหมู่บ้าน ตำบล หรือพิกัด",mSat:"🛰 ภาพดาวเทียม",mMap:"🗺 แผนที่ถนน",gpsHere:"📍 ที่ที่ยืนอยู่",manualCoords:"กรอกพิกัดเอง",mCoord:"หมุดสวนอยู่ที่ {lat}, {lon}",mSearching:"กำลังค้นหา…",mNotFound:"ไม่พบสถานที่นี้ ลองพิมพ์ชื่อตำบลหรืออำเภอ",mFound:"พบ: {n} — เลื่อนหมุดให้ตรงสวนอีกครั้ง",mShort:"ลิงก์ย่อของ Google Maps อ่านพิกัดไม่ได้ ให้กดค้างที่สวนใน Google Maps แล้วคัดลอกตัวเลขพิกัดมาวาง",mOffline:"เปิดแผนที่ไม่ได้ (ไม่มีอินเทอร์เน็ต) กรอกพิกัดเองด้านล่างได้",mBadCoord:"พิกัดไม่ถูกต้อง ตรวจตัวเลขอีกครั้ง",fName:"ชื่อสวน",fLat:"ละติจูด",fLon:"ลองจิจูด",gps:"📍 ใช้ตำแหน่งปัจจุบัน",gpsFail:"เปิดตำแหน่งไม่ได้ กรอกพิกัดเอง",fStart:"เริ่มกรีด",fEnd:"เก็บน้ำยางเสร็จ",
  save:"บันทึกและประเมินใหม่",demo:"ดูตัวอย่าง (ข้อมูลจำลอง)",langLabel:"ภาษา",installTitle:"ติดตั้งเป็นแอปบนมือถือ",installHint:"กดปุ่มด้านล่างเพื่อเพิ่มไอคอนลงหน้าจอหลัก",installBtn:"ติดตั้งแอป",
  installIOS:"iPhone: เปิดใน Safari กดปุ่มแชร์ (สี่เหลี่ยมมีลูกศรขึ้น) แล้วเลือก \"เพิ่มไปยังหน้าจอโฮม\"",
  thresholdNote:"ค่าเกณฑ์เป็นค่าตั้งต้นสำหรับทดลอง ควรปรับร่วมกับผู้เชี่ยวชาญและข้อมูลจริงในพื้นที่",
@@ -215,7 +237,7 @@ en:{brand:"KonTadYang",tagline:"Read the sky. Check the price. Then tap.",title:
  hourlyTitle:"Hourly rain, tonight to morning",lgBefore:"Before tapping",lgWindow:"Tapping & collection",lgRain:"Rain (mm)",weekTitle:"7-day outlook",logTitle:"Tapping log",
  priceTitle:"Rubber prices & income",loadingPrices:"Loading prices…",calcTitle:"Income calculator",cType:"Rubber type sold",cKg:"Weight (kg)",cDrc:"Dry rubber content (%DRC)",
  cPrice:"Price used (THB/kg)",cPriceNote:"Filled with the reference price; change it to your buyer's actual price.",cShare:"My share (owner / tapper split)",cCost:"Today's costs (THB), if any",
- setTitle:"Plot settings",fName:"Plot name",fLat:"Latitude",fLon:"Longitude",gps:"📍 Use my current location",gpsFail:"Location unavailable, enter coordinates",fStart:"Tapping starts",fEnd:"Collection ends",
+ setTitle:"Plot settings",mTitle:"Pin your rubber plot",mHint:"Tap the map or drag the pin onto your plot. You don't need to be at the plot.",mGo:"Search",mSearchPh:"Village or coordinates",mSat:"🛰 Satellite",mMap:"🗺 Street map",gpsHere:"📍 Where I am",manualCoords:"Enter coordinates manually",mCoord:"Plot pin at {lat}, {lon}",mSearching:"Searching…",mNotFound:"Place not found. Try a sub-district or district name.",mFound:"Found: {n}. Adjust the pin onto your plot.",mShort:"Short Google Maps links can't be read. Long-press your plot in Google Maps and paste the coordinates.",mOffline:"Map unavailable offline. Enter coordinates below.",mBadCoord:"Invalid coordinates. Please check the numbers.",fName:"Plot name",fLat:"Latitude",fLon:"Longitude",gps:"📍 Use my current location",gpsFail:"Location unavailable, enter coordinates",fStart:"Tapping starts",fEnd:"Collection ends",
  save:"Save and re-assess",demo:"Show demo (sample data)",langLabel:"Language",installTitle:"Install as a phone app",installHint:"Tap the button below to add the icon to your home screen.",installBtn:"Install app",
  installIOS:"iPhone: open in Safari, tap Share (square with up arrow), then \"Add to Home Screen\".",
  thresholdNote:"Thresholds are initial values for testing and should be tuned with experts and local field data.",
@@ -302,6 +324,7 @@ function fillForm(){$("fName").value=plot.name;$("fName").placeholder=t("myPlot"
 function applyLang(){
   document.documentElement.lang=LANG;document.title=t("title");
   document.querySelectorAll("[data-i18n]").forEach(el=>{el.textContent=t(el.dataset.i18n)});
+  $("mSearch").placeholder=t("mSearchPh");if(map)setLayer();showCoord();
   $("langBtn").textContent=t("switchTo");$("langBtn").setAttribute("aria-label",t("switchAria"));$("langSel").value=LANG;
   if(isIOS&&!standalone)$("installHint").textContent=t("installIOS");
   fillForm();renderSub();
@@ -378,13 +401,58 @@ function demo(){ // ข้อมูลจำลอง: คืนแรกฝน�
   run(hrs,true);show("today");
 }
 function show(v){document.querySelectorAll(".view").forEach(s=>s.classList.toggle("on",s.id==="v-"+v));
-  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));}
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
+  if(v==="set"){fillForm();showCoord();initMap();if(marker){marker.setLatLng([+plot.lat,+plot.lon]);map.setView([+plot.lat,+plot.lon]);}}}
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>show(b.dataset.v));
 $("refresh").onclick=load;$("demo").onclick=demo;
 $("langBtn").onclick=()=>setLang(LANG==="th"?"en":"th");
 $("langSel").onchange=e=>setLang(e.target.value);
-$("gps").onclick=()=>{if(!navigator.geolocation)return;navigator.geolocation.getCurrentPosition(p=>{$("fLat").value=p.coords.latitude.toFixed(4);$("fLon").value=p.coords.longitude.toFixed(4)},()=>{$("gps").textContent=t("gpsFail")})};
+// ---- แผนที่ปักหมุดสวน (Leaflet + OpenStreetMap / ภาพดาวเทียม Esri)
+let map=null,marker=null,layers=null,satOn=false;
+const okCoord=(la,lo)=>isFinite(la)&&isFinite(lo)&&la>=-90&&la<=90&&lo>=-180&&lo<=180;
+function showCoord(){const la=+$("fLat").value,lo=+$("fLon").value;$("mCoord").textContent=okCoord(la,lo)?t("mCoord",{lat:la.toFixed(5),lon:lo.toFixed(5)}):t("mBadCoord");}
+function setPin(la,lo,pan){la=+(+la).toFixed(6);lo=+(+lo).toFixed(6);if(!okCoord(la,lo))return;
+  $("fLat").value=la;$("fLon").value=lo;showCoord();
+  if(marker){marker.setLatLng([la,lo]);if(pan)map.setView([la,lo],Math.max(map.getZoom(),16));}}
+function setLayer(){if(!map)return;const[a,b]=satOn?[layers.sat,layers.osm]:[layers.osm,layers.sat];map.removeLayer(b);a.addTo(map);
+  $("mLayer").textContent=t(satOn?"mMap":"mSat");}
+function initMap(){
+  if(map){setTimeout(()=>map.invalidateSize(),50);return;}
+  if(!window.L){$("mMsg").textContent=t("mOffline");$("map").style.display="none";$("manualBox").open=true;return;}
+  const la=+plot.lat||7.5563,lo=+plot.lon||99.6114;
+  map=L.map("map",{tap:true}).setView([la,lo],15);
+  layers={osm:L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}),
+    sat:L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Imagery © Esri"})};
+  let tilesOk=false;
+  for(const k of["osm","sat"]){layers[k].on("tileload",()=>{tilesOk=true});layers[k].on("tileerror",()=>{if(!tilesOk)$("mMsg").textContent=t("mOffline")});}
+  setLayer();
+  const icon=L.divIcon({className:"pin",iconSize:[36,46],iconAnchor:[18,44],html:'<svg width="36" height="46" viewBox="0 0 36 46"><path d="M18 45C18 45 3 27 3 17a15 15 0 0 1 30 0c0 10-15 28-15 28z" fill="#d23b2e" stroke="#fff" stroke-width="2.5"/><circle cx="18" cy="17" r="6" fill="#fff"/></svg>'});
+  marker=L.marker([la,lo],{draggable:true,icon,keyboard:true,title:t("mTitle")}).addTo(map);
+  marker.on("dragend",()=>{const p=marker.getLatLng();setPin(p.lat,p.lng)});
+  map.on("click",e=>setPin(e.latlng.lat,e.latlng.lng));
+  setTimeout(()=>map.invalidateSize(),50);
+}
+// อ่านพิกัดจากข้อความ: "7.55, 99.61" หรือลิงก์ Google Maps ที่มี @lat,lon / q=lat,lon / ll=
+function parseCoords(s){const m=s.match(/(?:@|q=|ll=|query=|^|\s)(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);return m?[+m[1],+m[2]]:null;}
+async function searchPlace(){
+  const q=$("mSearch").value.trim();if(!q)return;
+  const c=parseCoords(q);if(c&&okCoord(c[0],c[1])){setPin(c[0],c[1],true);$("mMsg").textContent="";return;}
+  if(/goo\.gl|maps\.app/.test(q)){$("mMsg").textContent=t("mShort");return;}
+  $("mMsg").textContent=t("mSearching");
+  try{const r=await fetch("https://nominatim.openstreetmap.org/search?"+new URLSearchParams({format:"json",limit:1,countrycodes:"th","accept-language":LANG,q}));
+    const j=await r.json();if(!j.length){$("mMsg").textContent=t("mNotFound");return;}
+    setPin(j[0].lat,j[0].lon,true);if(map)map.setView([+j[0].lat,+j[0].lon],15);
+    $("mMsg").textContent=t("mFound",{n:j[0].display_name.split(",").slice(0,3).join(",")});}
+  catch{$("mMsg").textContent=t("mOffline");}
+}
+$("mGo").onclick=searchPlace;
+$("mSearch").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();searchPlace();}};
+$("mLayer").onclick=()=>{satOn=!satOn;setLayer();};
+for(const id of["fLat","fLon"])$(id).oninput=()=>{const la=+$("fLat").value,lo=+$("fLon").value;showCoord();if(marker&&okCoord(la,lo)){marker.setLatLng([la,lo]);map.panTo([la,lo]);}};
+$("gps").onclick=()=>{if(!navigator.geolocation){$("mMsg").textContent=t("gpsFail");return;}
+  navigator.geolocation.getCurrentPosition(p=>{setPin(p.coords.latitude,p.coords.longitude,true);$("mMsg").textContent="";},()=>{$("mMsg").textContent=t("gpsFail")},{enableHighAccuracy:true,timeout:15000});};
 $("setForm").onsubmit=e=>{e.preventDefault();const s=+$("fStart").value,en=+$("fEnd").value;
+  if(!okCoord(+$("fLat").value,+$("fLon").value)){$("manualBox").open=true;$("fLat").focus();return;}
   if(en<=s){$("fEnd").focus();return;}
   plot={name:$("fName").value.trim(),lat:+$("fLat").value,lon:+$("fLon").value,tapStart:s,collectEnd:en};store.set("plot",plot);load();show("today");};
 // ---- PWA: ติดตั้งแอป + ทำงานออฟไลน์
