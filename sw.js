@@ -1,6 +1,6 @@
 // Service worker: เก็บตัวแอปไว้ในเครื่อง ให้เปิดได้แม้ไม่มีสัญญาณ
 // แก้ VERSION ทุกครั้งที่อัปเดตไฟล์ เพื่อให้เครื่องผู้ใช้โหลดของใหม่
-const VERSION = "kontadyang-v8";
+const VERSION = "kontadyang-v9";
 const SHELL = ["./", "./index.html", "./manifest.json", "./prices.json",
   "./icons/icon-192.png", "./lib/leaflet.js", "./lib/leaflet.css", "./icons/icon-512.png", "./icons/apple-touch-icon.png"];
 

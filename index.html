@@ -81,6 +81,25 @@ nav button.on{color:var(--leaf);font-weight:700}
 nav svg{display:block;margin:0 auto 2px}
 .view{display:none}.view.on{display:block}
 .mapbox{display:grid;gap:8px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kpi{background:var(--latex);border-radius:12px;padding:10px 6px;text-align:center}
+.kpi b{display:block;font-size:19px;line-height:1.25;white-space:nowrap}.kpi span{font-size:14px;color:var(--muted)}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--latex);border-radius:12px;padding:4px;gap:4px;margin:12px 0 8px}
+.seg button{border:0;background:none;border-radius:9px;min-height:40px;font:inherit;font-size:15px;color:var(--muted)}
+.seg button.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.yearnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0}
+.yearnav button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:20px;color:var(--leaf)}
+.brow{display:grid;grid-template-columns:72px minmax(0,1fr);gap:2px 10px;align-items:center;padding:6px 0}
+.brow .lbl{font-size:15px}.brow .val{font-size:14px;color:var(--muted);grid-column:2}
+.track{height:14px;background:#eef0ec;border-radius:7px;overflow:hidden}.track i{display:block;height:100%;background:var(--leaf);border-radius:7px}
+.brow.zero .lbl{color:#8a958f}
+.inc-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.inc-row:last-child{border-bottom:0}.inc-row .r{display:grid;justify-items:end;align-content:start;gap:6px}.inc-row .amt{font-weight:700;font-size:18px;text-align:right;white-space:nowrap}
+.inc-row .meta{font-size:14px;color:var(--muted)}
+.del{border:1px solid var(--line);background:#fff;color:#b3261e;border-radius:10px;min-height:36px;padding:4px 10px;font:inherit;font-size:14px;justify-self:end}
+.del.confirm{background:#b3261e;color:#fff;border-color:#b3261e}
+.mhead{font-weight:600;font-size:15px;color:var(--leaf);padding:12px 0 2px}
+.okmsg{color:#157a45;font-weight:600;font-size:15px}
 .msearch{display:grid;grid-template-columns:1fr auto;gap:8px}
 #map{height:320px;border-radius:14px;border:1px solid var(--line);background:#dfe9d8;z-index:0}
 .leaflet-container{font:inherit;font-size:14px}
@@ -145,7 +164,15 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
       </div>
     </section>
     <section class="view" id="v-week"><h2 data-i18n="weekTitle">แนวโน้ม 7 วัน</h2><div class="days" id="days"></div></section>
-    <section class="view" id="v-log"><h2 data-i18n="logTitle">บันทึกการกรีด</h2><div class="card" id="log"></div></section>
+    <section class="view" id="v-log"><h2 data-i18n="incTitle">สรุปรายรับ</h2>
+      <div class="card"><div class="kpis" id="incKpi"></div>
+        <div class="seg" role="tablist"><button type="button" id="segM" role="tab" data-i18n="byMonth">รายเดือน</button><button type="button" id="segY" role="tab" data-i18n="byYear">รายปี</button></div>
+        <div class="yearnav" id="yearNav"><button type="button" id="yPrev" aria-label="previous year">‹</button><b id="yLabel"></b><button type="button" id="yNext" aria-label="next year">›</button></div>
+        <div id="incBars"></div>
+        <button type="button" class="btn alt" id="csvBtn" style="width:100%;margin-top:10px" data-i18n="csv">⬇ ส่งออกเป็นไฟล์ Excel (CSV)</button>
+      </div>
+      <h2 data-i18n="saleList">รายการขาย</h2><div class="card" id="incList"></div>
+      <h2 data-i18n="logTitle">บันทึกการกรีด</h2><div class="card" id="log"></div></section>
     <section class="view" id="v-price"><h2 data-i18n="priceTitle">ราคายางและรายได้</h2>
       <div class="card"><div id="priceHead" class="note" style="margin:0 0 4px"></div><div id="priceList"><div class="msg" data-i18n="loadingPrices">กำลังโหลดราคา…</div></div></div>
       <h2 data-i18n="calcTitle">คำนวณรายได้</h2>
@@ -159,6 +186,15 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
           <div id="shares" style="display:flex;gap:8px;flex-wrap:wrap"></div></div>
         <label><span data-i18n="cCost">ค่าใช้จ่ายวันนี้ (บาท) ถ้ามี</span><input id="cCost" inputmode="decimal" value="0"></label>
         <div class="result" id="cOut"></div>
+      </form>
+      <h2 data-i18n="saleTitle">บันทึกการขายจริง</h2>
+      <form class="card form" id="saleForm" onsubmit="return false">
+        <div class="row2"><label><span data-i18n="sDate">วันที่ขาย</span><input type="date" id="sDate"></label>
+        <label><span data-i18n="sAmt">รายรับจริง (บาท)</span><input id="sAmt" inputmode="decimal"></label></div>
+        <div class="note" style="margin:-6px 0 0" data-i18n="sAmtNote">เติมจากผลคำนวณให้ แก้เป็นเงินที่ได้รับจริงได้</div>
+        <label><span data-i18n="sNote">หมายเหตุ (ถ้ามี)</span><input id="sNote" maxlength="80"></label>
+        <button type="button" class="btn" id="sSave" data-i18n="sSave">💾 บันทึกรายรับ</button>
+        <div id="sMsg" class="okmsg" aria-live="polite"></div>
       </form>
     </section>
     <section class="view" id="v-set"><h2 data-i18n="setTitle">ตั้งค่าสวน</h2>
@@ -209,6 +245,10 @@ th:{brand:"คนตัดยาง",tagline:"แลฟ้า ดูราคา
  hourlyTitle:"ฝนรายชั่วโมงคืนนี้ถึงเช้า",lgBefore:"ก่อนกรีด",lgWindow:"ช่วงกรีด–เก็บน้ำยาง",lgRain:"ฝน (มม.)",weekTitle:"แนวโน้ม 7 วัน",logTitle:"บันทึกการกรีด",
  priceTitle:"ราคายางและรายได้",loadingPrices:"กำลังโหลดราคา…",calcTitle:"คำนวณรายได้",cType:"ชนิดยางที่ขาย",cKg:"น้ำหนักที่ชั่งได้ (กก.)",cDrc:"เปอร์เซ็นต์เนื้อยาง (%DRC)",
  cPrice:"ราคาที่ใช้คำนวณ (บาท/กก.)",cPriceNote:"เติมราคาอ้างอิงให้อัตโนมัติ แก้เป็นราคาที่ร้านรับซื้อจริงได้",cShare:"ส่วนแบ่งของฉัน (เจ้าของสวน/ผู้กรีด)",cCost:"ค่าใช้จ่ายวันนี้ (บาท) ถ้ามี",
+ saleTitle:"บันทึกการขายจริง",sDate:"วันที่ขาย",sAmt:"รายรับจริง (บาท)",sAmtNote:"เติมจากผลคำนวณให้ แก้เป็นเงินที่ได้รับจริงได้",sNote:"หมายเหตุ (ถ้ามี)",sSave:"💾 บันทึกรายรับ",sSaved:"บันทึกแล้ว {v} บาท ดูสรุปได้ที่เมนู \"บันทึก\"",sBad:"กรอกวันที่และรายรับให้ถูกต้อง",
+ kgU:"กก.",perKg:"บาท/กก.",incTitle:"สรุปรายรับ",byMonth:"รายเดือน",byYear:"รายปี",kThisMonth:"เดือนนี้",kThisYear:"ปีนี้",kAll:"ทั้งหมด",kTimes:"{n} ครั้ง",csv:"⬇ ส่งออกเป็นไฟล์ Excel (CSV)",saleList:"รายการขาย",
+ incEmpty:"ยังไม่มีรายรับ บันทึกได้ที่เมนู \"ราคา\" ใต้ช่องคำนวณรายได้",barMeta:"{v} บาท · {kg} กก. · {n} ครั้ง",delBtn:"ลบ",delConfirm:"แตะอีกครั้งเพื่อลบ",showAll:"แสดงทั้งหมด ({n})",
+ yearFmt:"พ.ศ. {y}",fullMonths:["มกราคม","กุมภาพันธ์","มีนาคม","เมษายน","พฤษภาคม","มิถุนายน","กรกฎาคม","สิงหาคม","กันยายน","ตุลาคม","พฤศจิกายน","ธันวาคม"],
  setTitle:"ตั้งค่าสวน",mTitle:"ปักหมุดตำแหน่งสวนยาง",mHint:"แตะบนแผนที่ หรือลากหมุดไปวางที่สวน ไม่ต้องอยู่ที่สวนก็ตั้งได้",mGo:"ค้นหา",mSearchPh:"ชื่อหมู่บ้าน ตำบล หรือพิกัด",mSat:"🛰 ภาพดาวเทียม",mMap:"🗺 แผนที่ถนน",gpsHere:"📍 ที่ที่ยืนอยู่",manualCoords:"กรอกพิกัดเอง",mCoord:"หมุดสวนอยู่ที่ {lat}, {lon}",mSearching:"กำลังค้นหา…",mNotFound:"ไม่พบสถานที่นี้ ลองพิมพ์ชื่อตำบลหรืออำเภอ",mFound:"พบ: {n} — เลื่อนหมุดให้ตรงสวนอีกครั้ง",mShort:"ลิงก์ย่อของ Google Maps อ่านพิกัดไม่ได้ ให้กดค้างที่สวนใน Google Maps แล้วคัดลอกตัวเลขพิกัดมาวาง",mOffline:"เปิดแผนที่ไม่ได้ (ไม่มีอินเทอร์เน็ต) กรอกพิกัดเองด้านล่างได้",mBadCoord:"พิกัดไม่ถูกต้อง ตรวจตัวเลขอีกครั้ง",fName:"ชื่อสวน",fLat:"ละติจูด",fLon:"ลองจิจูด",gps:"📍 ใช้ตำแหน่งปัจจุบัน",gpsFail:"เปิดตำแหน่งไม่ได้ กรอกพิกัดเอง",fStart:"เริ่มกรีด",fEnd:"เก็บน้ำยางเสร็จ",
  save:"บันทึกและประเมินใหม่",demo:"ดูตัวอย่าง (ข้อมูลจำลอง)",langLabel:"ภาษา",installTitle:"ติดตั้งเป็นแอปบนมือถือ",installHint:"กดปุ่มด้านล่างเพื่อเพิ่มไอคอนลงหน้าจอหลัก",installBtn:"ติดตั้งแอป",
  installIOS:"iPhone: เปิดใน Safari กดปุ่มแชร์ (สี่เหลี่ยมมีลูกศรขึ้น) แล้วเลือก \"เพิ่มไปยังหน้าจอโฮม\"",
@@ -237,6 +277,10 @@ en:{brand:"KonTadYang",tagline:"Read the sky. Check the price. Then tap.",title:
  hourlyTitle:"Hourly rain, tonight to morning",lgBefore:"Before tapping",lgWindow:"Tapping & collection",lgRain:"Rain (mm)",weekTitle:"7-day outlook",logTitle:"Tapping log",
  priceTitle:"Rubber prices & income",loadingPrices:"Loading prices…",calcTitle:"Income calculator",cType:"Rubber type sold",cKg:"Weight (kg)",cDrc:"Dry rubber content (%DRC)",
  cPrice:"Price used (THB/kg)",cPriceNote:"Filled with the reference price; change it to your buyer's actual price.",cShare:"My share (owner / tapper split)",cCost:"Today's costs (THB), if any",
+ saleTitle:"Record an actual sale",sDate:"Sale date",sAmt:"Amount received (THB)",sAmtNote:"Filled from the calculator; change it to what you were actually paid.",sNote:"Note (optional)",sSave:"💾 Save income",sSaved:"Saved {v} THB. See the summary under \"Log\".",sBad:"Please enter a valid date and amount.",
+ kgU:"kg",perKg:"THB/kg",incTitle:"Income summary",byMonth:"Monthly",byYear:"Yearly",kThisMonth:"This month",kThisYear:"This year",kAll:"All time",kTimes:"{n} sales",csv:"⬇ Export for Excel (CSV)",saleList:"Sales",
+ incEmpty:"No income yet. Save a sale on the \"Prices\" screen, below the calculator.",barMeta:"{v} THB · {kg} kg · {n} sales",delBtn:"Delete",delConfirm:"Tap again to delete",showAll:"Show all ({n})",
+ yearFmt:"{y}",fullMonths:["January","February","March","April","May","June","July","August","September","October","November","December"],
  setTitle:"Plot settings",mTitle:"Pin your rubber plot",mHint:"Tap the map or drag the pin onto your plot. You don't need to be at the plot.",mGo:"Search",mSearchPh:"Village or coordinates",mSat:"🛰 Satellite",mMap:"🗺 Street map",gpsHere:"📍 Where I am",manualCoords:"Enter coordinates manually",mCoord:"Plot pin at {lat}, {lon}",mSearching:"Searching…",mNotFound:"Place not found. Try a sub-district or district name.",mFound:"Found: {n}. Adjust the pin onto your plot.",mShort:"Short Google Maps links can't be read. Long-press your plot in Google Maps and paste the coordinates.",mOffline:"Map unavailable offline. Enter coordinates below.",mBadCoord:"Invalid coordinates. Please check the numbers.",fName:"Plot name",fLat:"Latitude",fLon:"Longitude",gps:"📍 Use my current location",gpsFail:"Location unavailable, enter coordinates",fStart:"Tapping starts",fEnd:"Collection ends",
  save:"Save and re-assess",demo:"Show demo (sample data)",langLabel:"Language",installTitle:"Install as a phone app",installHint:"Tap the button below to add the icon to your home screen.",installBtn:"Install app",
  installIOS:"iPhone: open in Safari, tap Share (square with up arrow), then \"Add to Home Screen\".",
@@ -329,7 +373,7 @@ function applyLang(){
   if(isIOS&&!standalone)$("installHint").textContent=t("installIOS");
   fillForm();renderSub();
   if(state.status==="ok")render();else if(state.status==="fail")renderFail();
-  renderPrices();
+  renderPrices();if(typeof renderIncome==="function")renderIncome();
 }
 function setLang(l){LANG=l;try{localStorage.setItem("lang",l)}catch{}applyLang();}
 
@@ -402,6 +446,7 @@ function demo(){ // ข้อมูลจำลอง: คืนแรกฝน�
 }
 function show(v){document.querySelectorAll(".view").forEach(s=>s.classList.toggle("on",s.id==="v-"+v));
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
+  if(v==="log"){incYear=new Date().getFullYear();pendingDel=null;renderIncome();}
   if(v==="set"){fillForm();showCoord();initMap();if(marker){marker.setLatLng([+plot.lat,+plot.lon]);map.setView([+plot.lat,+plot.lon]);}}}
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>show(b.dataset.v));
 $("refresh").onclick=load;$("demo").onclick=demo;
@@ -523,6 +568,8 @@ function renderCalc(fill=true){
     <div class="sub2">${esc(t("proj7",{go})+(ca?t("projCa",{ca}):""))}</div>
     <div style="font-size:20px;font-weight:600">${esc(t("projVal",{v:val}))}</div>
     <div class="sub2">${esc(t("projNote"))}</div></div>`:"";
+  lastCalc={type:ty.id,name:ty.name,kg,drc:ty.drc?drc:null,dryKg:+dryKg.toFixed(2),price,share,cost,amount:+mine.toFixed(2)};
+  if(!sAmtTouched)$("sAmt").value=Math.max(0,mine).toFixed(2);
   $("cOut").innerHTML=`<div class="sub2">${esc(t("gross",{v:baht(gross)}))}</div>
     <div class="big">${esc(t("bahtBig",{v:baht(mine)}))}</div>
     <div class="sub2">${esc(t("myShare",{s:share})+(cost?t("minusCost",{v:baht(cost)}):""))}</div>
@@ -532,6 +579,74 @@ function saveCalc(){store.set("calc",calc);renderCalc();}
 $("cType").onchange=e=>{calc.type=e.target.value;const ty=TYPES.find(x=>x.id===calc.type);if(ty.drc)calc.drc=DEF_DRC[calc.type]??(calc.type.startsWith("cup")?60:33);calc.price="";saveCalc();};
 for(const [id,k] of [["cKg","kg"],["cDrc","drc"],["cCost","cost"]])$(id).oninput=e=>{calc[k]=e.target.value;store.set("calc",calc);renderCalc(false);};
 $("cPrice").oninput=e=>{calc.price=e.target.value;calc.priceFor=(prices?.updated||"")+calc.type;store.set("calc",calc);renderCalc(false);};
+// ---- บันทึกรายรับจริง + สรุปรายเดือน/รายปี (เก็บในเครื่อง key "income")
+var lastCalc=null,sAmtTouched=false,incMode="month",incYear=new Date().getFullYear(),pendingDel=null,showAllInc=false;
+const todayISO=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
+$("sDate").value=todayISO();
+$("sAmt").oninput=()=>{sAmtTouched=true;$("sMsg").textContent=""};
+const incName=e=>LANG==="en"?(ITEM_EN[e.type]||e.name):e.name;
+const yLabel=y=>t("yearFmt",{y:LANG==="th"?y+543:y});
+const kgFmt=n=>n.toLocaleString(t("locale"),{maximumFractionDigits:1});
+$("sSave").onclick=()=>{
+  const date=$("sDate").value,amount=num($("sAmt").value);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!(amount>0)||!lastCalc){$("sMsg").style.color="#b3261e";$("sMsg").textContent=t("sBad");return;}
+  const thName=(prices?.items||[]).find(x=>x.id===lastCalc.type)?.name||BASE_TYPES.find(x=>x.id===lastCalc.type)?.name||lastCalc.name;
+  const list=store.get("income",[]);
+  list.push({id:Date.now().toString(36),date,...lastCalc,name:thName,amount:+amount.toFixed(2),note:$("sNote").value.trim()});
+  store.set("income",list);
+  $("sMsg").style.color="";$("sMsg").textContent=t("sSaved",{v:baht(amount)});
+  $("sNote").value="";sAmtTouched=false;incYear=+date.slice(0,4);renderIncome();renderCalc(false);
+};
+function renderIncome(){
+  const list=store.get("income",[]).slice().sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
+  const ym=todayISO().slice(0,7),yy=ym.slice(0,4);
+  const pick=f=>list.filter(f), sum=f=>pick(f).reduce((s,e)=>s+num(e.amount),0), kgs=f=>pick(f).reduce((s,e)=>s+num(e.kg),0);
+  const short=v=>baht(v).replace(/\.00$/,"");
+  $("incKpi").innerHTML=[["kThisMonth",e=>e.date.startsWith(ym)],["kThisYear",e=>e.date.startsWith(yy)],["kAll",()=>true]]
+    .map(([k,f])=>`<div class="kpi"><span>${esc(t(k))}</span><b>${esc(short(sum(f)))}</b><span>${esc(t("kTimes",{n:pick(f).length}))}</span></div>`).join("");
+  $("segM").classList.toggle("on",incMode==="month");$("segY").classList.toggle("on",incMode==="year");
+  $("segM").setAttribute("aria-selected",String(incMode==="month"));$("segY").setAttribute("aria-selected",String(incMode==="year"));
+  $("yearNav").style.display=incMode==="month"?"flex":"none";$("yLabel").textContent=yLabel(incYear);
+  let rows;
+  if(incMode==="month"){
+    rows=t("months").map((m,i)=>{const key=`${incYear}-${String(i+1).padStart(2,"0")}`,f=e=>e.date.startsWith(key);
+      return {lbl:m,v:sum(f),n:pick(f).length,kg:kgs(f)}});
+  }else{
+    const ys=[...new Set(list.map(e=>e.date.slice(0,4)))].sort().reverse();if(!ys.length)ys.push(yy);
+    rows=ys.map(y=>{const f=e=>e.date.startsWith(y);return {lbl:yLabel(+y),v:sum(f),n:pick(f).length,kg:kgs(f)}});
+  }
+  const mx=Math.max(1,...rows.map(r=>r.v));
+  $("incBars").innerHTML=list.length?rows.map(r=>`<div class="brow${r.v?"":" zero"}"><span class="lbl">${esc(r.lbl)}</span><div class="track"><i style="width:${(r.v/mx*100).toFixed(1)}%"></i></div>
+    ${r.v?`<span class="val">${esc(t("barMeta",{v:short(r.v),kg:kgFmt(r.kg),n:r.n}))}</span>`:""}</div>`).join(""):`<div class="msg">${esc(t("incEmpty"))}</div>`;
+  $("csvBtn").style.display=list.length?"":"none";
+  // รายการขาย จัดกลุ่มตามเดือน
+  const shown=showAllInc?list:list.slice(0,20);let cur="",html="";
+  for(const e of shown){const k=e.date.slice(0,7);
+    if(k!==cur){cur=k;html+=`<div class="mhead">${esc(t("fullMonths")[+k.slice(5)-1]+" "+yLabel(+k.slice(0,4)))}</div>`;}
+    const d=new Date(e.date+"T12:00:00");
+    html+=`<div class="inc-row"><div><b>${esc(fmtDay(d))}</b> · ${esc(incName(e))}
+      <div class="meta">${esc(kgFmt(num(e.kg)))} ${esc(t("kgU"))}${e.drc?` · ${esc(e.drc)}% DRC`:""} · ${esc(baht(num(e.price)))} ${esc(t("perKg"))}${num(e.share)<100?` · ${esc(e.share)}%`:""}${e.note?` · ${esc(e.note)}`:""}</div></div>
+      <div class="r"><div class="amt">${esc(baht(num(e.amount)))}</div>
+      <button type="button" class="del${pendingDel===e.id?" confirm":""}" data-del="${esc(e.id)}">${esc(t(pendingDel===e.id?"delConfirm":"delBtn"))}</button></div></div>`;}
+  if(list.length>shown.length)html+=`<button type="button" class="btn alt" id="incMore" style="width:100%;margin-top:8px">${esc(t("showAll",{n:list.length}))}</button>`;
+  $("incList").innerHTML=list.length?html:`<div class="msg">${esc(t("incEmpty"))}</div>`;
+  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{const id=b.dataset.del;
+    if(pendingDel===id){store.set("income",store.get("income",[]).filter(x=>x.id!==id));pendingDel=null;}else pendingDel=id;renderIncome();});
+  if($("incMore"))$("incMore").onclick=()=>{showAllInc=true;renderIncome();};
+}
+$("segM").onclick=()=>{incMode="month";renderIncome();};
+$("segY").onclick=()=>{incMode="year";renderIncome();};
+$("yPrev").onclick=()=>{incYear--;renderIncome();};
+$("yNext").onclick=()=>{incYear++;renderIncome();};
+$("csvBtn").onclick=()=>{
+  const list=store.get("income",[]).slice().sort((a,b)=>a.date.localeCompare(b.date));
+  const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
+  const head=["วันที่/date","ชนิดยาง/type","น้ำหนัก กก./kg","%DRC","เนื้อยางแห้ง กก./dry kg","ราคา บาท/กก./price","ส่วนแบ่ง %/share","ค่าใช้จ่าย/cost","รายรับ บาท/amount","หมายเหตุ/note"];
+  const rows=list.map(e=>[e.date,e.name,e.kg,e.drc??"",e.dryKg,e.price,e.share,e.cost,e.amount,e.note].map(q).join(","));
+  const blob=new Blob(["﻿"+[head.map(q).join(","),...rows].join("\r\n")],{type:"text/csv;charset=utf-8"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`kontadyang-income-${todayISO()}.csv`;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+};
 addEventListener("online",()=>{load();loadPrices();});
 applyLang();
 loadPrices();
