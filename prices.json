@@ -1,25 +1,25 @@
 {
-  "updated": "2026-11-27",
+  "updated": "2026-11-30",
   "source": "ราคาเกษตร (rakakaset.com) อ้างอิงสำนักงานเศรษฐกิจการเกษตร",
   "source_en": "Rakakaset.com (ref. Office of Agricultural Economics)",
   "source_url": "https://rakakaset.com/ยางพารา/",
-  "fetched_at": "2026-11-30T11:28+07:00",
+  "fetched_at": "2026-12-01T12:13+07:00",
   "auto": true,
   "items": [
     {
       "id": "usss_nat",
       "name": "ยางแผ่นดิบชั้น 3 (เฉลี่ยทั้งประเทศ)",
       "name_en": "Unsmoked sheet grade 3 (national avg.)",
-      "price": 81.4,
-      "change": -1.51,
+      "price": 83.0,
+      "change": 1.6,
       "basis": "weight",
-      "low": 81.22,
-      "high": 81.57,
-      "date": "2026-11-27",
+      "low": 82.05,
+      "high": 84.85,
+      "date": "2026-11-30",
       "src": "rakakaset"
     }
   ],
   "warnings": [
-    "ไม่พบแถวราคาในตาราง (หน้าเว็บอาจเปลี่ยนรูปแบบ หรือยังไม่มีข้อมูลของเดือนนี้)"
+    "thainr: ดึงหน้าเว็บไม่ได้"
   ]
 }
